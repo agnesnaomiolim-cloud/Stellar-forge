@@ -87,7 +87,7 @@ repos:
 
       - id: check-stale-docs
         name: check stale docs
-        entry: cargo run --quiet --bin doc-check --
+        entry: cargo run --manifest-path tools/doc-check/Cargo.toml --locked --quiet --bin doc-check --
         language: system
         # Run whenever Rust source, docs, or the coverage config changes.
         files: >-

@@ -72,14 +72,14 @@ jobs:
 
       # ── Build the doc-check binary ──────────────────────────────────────────
       # Uses cargo directly; the binary is an internal tool that does not need
-      # a Makefile wrapper.  The Makefile target check-stale-docs invokes it via
-      # `cargo run --bin doc-check`.
+      # The tool is a standalone package so it does not compile the operator
+      # workspace or its unrelated dependencies.
       - name: Build doc-check
         run: |
           set -e
           # Allow build failures in this job to avoid blocking CI while still
           # attempting to produce the doc-check binary for diagnostics.
-          cargo build --locked --bin doc-check || {
+          cargo build --manifest-path tools/doc-check/Cargo.toml --locked --bin doc-check || {
             echo "Warning: cargo build failed for doc-check — continuing (non-fatal)"
           }
         env:
@@ -106,7 +106,7 @@ jobs:
         run: |
           # The doc-check binary is built best-effort (see the build step above);
           # if it was not produced, skip the check rather than failing the job.
-          if [[ ! -x ./target/debug/doc-check ]]; then
+          if [[ ! -x ./tools/doc-check/target/debug/doc-check ]]; then
             echo "doc-check binary unavailable — skipping stale-docs check (non-fatal)."
             exit 0
           fi
@@ -133,7 +133,7 @@ jobs:
             ARGS+=("--changed-files" "$line")
           done <<< "$CHANGED_FILES"
 
-          ./target/debug/doc-check $WARN_FLAG "${ARGS[@]}"
+          ./tools/doc-check/target/debug/doc-check $WARN_FLAG "${ARGS[@]}"
         env:
           CARGO_TERM_COLOR: always
 
@@ -143,7 +143,7 @@ jobs:
         run: |
           # The doc-check binary is built best-effort (see the build step above);
           # if it was not produced, skip the check rather than failing the job.
-          if [[ ! -x ./target/debug/doc-check ]]; then
+          if [[ ! -x ./tools/doc-check/target/debug/doc-check ]]; then
             echo "doc-check binary unavailable — skipping stale-docs check (non-fatal)."
             exit 0
           fi
@@ -152,7 +152,7 @@ jobs:
           if [[ "${{ github.event.inputs.warn_only }}" == "true" ]]; then
             WARN_FLAG="--warn-only"
           fi
-          ./target/debug/doc-check $WARN_FLAG status
+          ./tools/doc-check/target/debug/doc-check $WARN_FLAG status
         env:
           CARGO_TERM_COLOR: always
 

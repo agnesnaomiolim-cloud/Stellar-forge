@@ -258,4 +258,5 @@ path = "src/bin/stellar-metrics-proxy.rs"
 
 
 [workspace]
+exclude = ["telemetry", "tools/doc-check"]
 

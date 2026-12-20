@@ -75,7 +75,7 @@ sk8s_health_api_docs() {
 }
 
 sk8s_health_stale_docs() {
-  cargo run --bin doc-check -- --warn-only
+  cargo run --manifest-path tools/doc-check/Cargo.toml --locked --bin doc-check -- --warn-only
 }
 
 sk8s_health_shellcheck() {

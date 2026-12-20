@@ -657,9 +657,9 @@ LOGIN_RESP="$(curl -fsS --connect-timeout 5 --max-time 30 \
 
 # Extract the client token in shell memory.  It exists ONLY here and in the
 # one-line tmpfs scratch file used for the curl call below — never in env.
-VAULT_TOKEN="$(printf '%s' "$LOGIN_RESP" | sed -n 's/.*"client_token"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')"
-[ -n "$VAULT_TOKEN" ] || { echo "vault-seed-init: vault login failed (no client token)"; exit 1; }
-printf 'X-Vault-Token: %s\n' "$VAULT_TOKEN" > "$SCRATCH/token-header"
+VAULT_CLIENT="$(printf '%s' "$LOGIN_RESP" | sed -n 's/.*"client_token"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p')"
+[ -n "$VAULT_CLIENT" ] || { echo "vault-seed-init: vault login failed (no client token)"; exit 1; }
+printf 'X-Vault-Token: %s\n' "$VAULT_CLIENT" > "$SCRATCH/token-header"
 
 # ── 3. Read the validator seed from KV v2 ──────────────────────────────────
 SECRET_RESP="$(curl -fsS --connect-timeout 5 --max-time 30 \
@@ -697,7 +697,7 @@ mv "$SEED_CFG.tmp" "$SEED_CFG"
 chmod 400 "$SEED_CFG"
 
 # ── 5. Scrub secrets from shell/task memory ────────────────────────────────
-VAULT_TOKEN="$(printf //%.0s)"
+VAULT_CLIENT="$(printf //%.0s)"
 SEED_VALUE="$(printf //%.0s)"
 LOGIN_RESP="$(printf //%.0s)"
 SECRET_RESP="$(printf //%.0s)"
