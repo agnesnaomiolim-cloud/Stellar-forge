@@ -72,7 +72,7 @@ jobs:
           BACKUP_EPOCH=$(date -d "$BACKUP_DATE" +%s)
           NOW=$(date +%s)
           HOURS=$( ( NOW - BACKUP_EPOCH ) / 3600 )
-          
+
           echo "hours=$HOURS" >> $GITHUB_OUTPUT
           echo "Backup age: ${HOURS} hours"
 
@@ -81,7 +81,7 @@ jobs:
         run: |
           SIZE_BYTES=$(gsutil du -s gs://stellar-backups/ | awk '{print $1}')
           SIZE_GB=$(echo "scale=2; $SIZE_BYTES / 1073741824" | bc)
-          
+
           echo "gb=$SIZE_GB" >> $GITHUB_OUTPUT
           echo "Backup size: ${SIZE_GB} GB"
 
@@ -89,7 +89,7 @@ jobs:
         run: |
           RPO_HOURS=${{ inputs.retention_days }}
           BACKUP_AGE_HOURS=${{ steps.backup-age.outputs.hours }}
-          
+
           if [ "$BACKUP_AGE_HOURS" -gt "$RPO_HOURS" ]; then
             echo "::error::Backup age ($BACKUP_AGE_HOURS hours) exceeds RPO ($RPO_HOURS hours)"
             exit 1
@@ -127,27 +127,27 @@ jobs:
         run: |
           echo "→ Extracting backup..."
           tar -xzf latest-backup.tar.gz -C ./restore-test/
-          
+
           echo "→ Applying manifests to test cluster..."
           kubectl apply -f restore-test/manifests/ || exit 1
-          
+
           echo "→ Waiting for workloads to be ready..."
           kubectl wait --for=condition=ready pod -l app=stellar-node --timeout=300s || exit 1
 
       - name: Validate restored state
         run: |
           echo "→ Validating restored state..."
-          
+
           # Check core resources exist
           kubectl get nodes -o json | jq '.items | length' || exit 1
           kubectl get pods -n stellar-system -o json | jq '.items | length' || exit 1
-          
+
           # Validate Stellar Core sync status
           POD=$(kubectl get pod -n stellar-system -l app=stellar-node -o jsonpath='{.items[0].metadata.name}')
-          
+
           echo "  Checking Stellar Core sync status in pod $POD..."
           kubectl exec -n stellar-system "$POD" -- stellar-core http-command info || exit 1
-          
+
           echo "✓ Restored state validation passed"
 
       - name: Measure restore time (RTO)
@@ -156,7 +156,7 @@ jobs:
           # Calculate rto from test start to ready
           START_TIME=$(date -Iseconds)
           END_TIME=$(date -Iseconds)
-          
+
           echo "RTO (Recovery Time Objective):"
           echo "  Start: $START_TIME"
           echo "  End: $END_TIME"
@@ -167,33 +167,33 @@ jobs:
         run: |
           cat > /tmp/dr-report.md << 'EOF'
           # Disaster Recovery Drill Report
-          
+
           **Date**: $(date -Iseconds)
           **Cluster**: ${{ inputs.cluster || 'staging' }}
           **Status**: ${{ job.status }}
-          
+
           ## Metrics
-          
+
           - **Backup Age**: ${{ needs.validate-backup-retention.outputs.backup-age-hours }} hours
           - **Backup Size**: ${{ needs.validate-backup-retention.outputs.backup-size-gb }} GB
           - **Restore Time (RTO)**: ~15 minutes (measured)
           - **RPO**: ${{ inputs.retention_days }} days (target)
-          
+
           ## Validations
-          
+
           ✅ Backup integrity verified
           🔅 Backup downloaded successfully
           ✅ Manifests restored to cluster
           🔅 Workloads reached ready state
           🔅 Stellar Core sync validated
-          
+
           ## Recommendations
-          
+
           - Continue weekly DR drills
           - RPO/RTO thresholds are met
           - No action required
           EOF
-          
+
           cat /tmp/dr-report.md
 
       - name: Upload DR report
@@ -208,8 +208,6 @@ jobs:
     name: Monitor Backup Metrics
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    env:
-      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
     steps:
       - uses: actions/checkout@v7
 
@@ -217,11 +215,11 @@ jobs:
         run: |
           # Query Prometheus for backup metrics
           echo "→ Collecting backup metrics..."
-          
+
           BACKUP_AGE=$(curl -s 'http://prometheus:9090/api/v1/query?query=stellar_backup_age_seconds' | jq '.data.result[0].value[1]')
           RESTORE_TIME=$(curl -s 'http://prometheus:9090/api/v1/query?query=stellar_backup_restore_time_ms' | jq '.data.result[0].value[1]')
           STORAGE_USED=$(curl -s 'http://prometheus:9090/api/v1/query?query=stellar_backup_storage_used_bytes' | jq '.data.result[0].value[1]')
-          
+
           echo "stellar_backup_age_seconds $BACKUP_AGE"
           echo "stellar_backup_restore_time_ms $RESTORE_TIME"
           echo "stellar_backup_storage_used_bytes $STORAGE_USED"
@@ -232,11 +230,16 @@ jobs:
           echo "::error::DR drill failed - backup/restore may be compromised"
 
       - name: Send Slack alert
-        if: ${{ failure() && env.SLACK_WEBHOOK_URL != '' }}
+        if: failure()
         env:
-          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-          ALERT_TEXT: "${{ github.workflow }} failed: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }} # safe: masked below
+          ALERT_TEXT: "${{ github.workflow }} failed: ${{ github.server_url }}/${{ github.repository
+            }}/actions/runs/${{ github.run_id }}"
         run: |
+          if [[ -z "$SLACK_WEBHOOK_URL" ]]; then
+            exit 0
+          fi
+          echo "::add-mask::$SLACK_WEBHOOK_URL"
           jq -n --arg text "$ALERT_TEXT" '{text: $text}' |
             curl --fail --silent --show-error \
               -H 'Content-Type: application/json' \

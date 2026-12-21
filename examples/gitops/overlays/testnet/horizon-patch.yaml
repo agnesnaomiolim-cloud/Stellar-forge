@@ -4,6 +4,10 @@ kind: StellarNode
 metadata:
   name: horizon
 spec:
+  maxUnavailable: 1
+  minAvailable: 1
+  topologySpreadConstraints: []
+  nodeType: Horizon
   network: testnet
   version: "v2.29.0"
   resources:

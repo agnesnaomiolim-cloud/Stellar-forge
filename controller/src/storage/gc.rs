@@ -236,19 +236,14 @@ impl GarbageCollector {
             .items
             .into_iter()
             .filter(|pvc| {
-                let annotations = pvc
-                    .metadata
-                    .annotations
-                    .as_ref()
-                    .map(|a| a.as_ref())
-                    .unwrap_or_default();
+                let annotations = pvc.metadata.annotations.as_ref();
 
                 // Must be flagged for deletion with the correct reason.
                 let gc_requested = annotations
-                    .get(GC_REQUESTED_ANNOTATION)
+                    .and_then(|a| a.get(GC_REQUESTED_ANNOTATION))
                     .map_or(false, |v| v == "true");
                 let reason_delete = annotations
-                    .get(GC_REASON_ANNOTATION)
+                    .and_then(|a| a.get(GC_REASON_ANNOTATION))
                     .map_or(false, |v| v == GC_REASON_DELETE);
 
                 // Must not be actively bound to a pod.
@@ -386,18 +381,13 @@ mod tests {
     }
 
     fn is_eligible(pvc: &PersistentVolumeClaim) -> bool {
-        let annotations = pvc
-            .metadata
-            .annotations
-            .as_ref()
-            .map(|a| a.as_ref())
-            .unwrap_or_default();
+        let annotations = pvc.metadata.annotations.as_ref();
 
         let gc_requested = annotations
-            .get(GC_REQUESTED_ANNOTATION)
+            .and_then(|a| a.get(GC_REQUESTED_ANNOTATION))
             .map_or(false, |v| v == "true");
         let reason_delete = annotations
-            .get(GC_REASON_ANNOTATION)
+            .and_then(|a| a.get(GC_REASON_ANNOTATION))
             .map_or(false, |v| v == GC_REASON_DELETE);
         let not_bound = pvc
             .status

@@ -32,7 +32,27 @@ detect_os() {
 install_rust() {
   if command -v cargo >/dev/null 2>&1; then info "Rust already installed: $(cargo --version)"; return; fi
   info "Installing Rust via rustup..."
-  curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --default-toolchain stable
+  local target
+  case "$(uname -m)" in
+    x86_64) target=x86_64-unknown-linux-gnu ;;
+    aarch64|arm64) target=aarch64-unknown-linux-gnu ;;
+    *) fail "Unsupported Rust bootstrap architecture"; return 1 ;;
+  esac
+  (
+    local tmp
+    tmp=$(mktemp -d)
+    trap 'rm -rf "$tmp"' EXIT
+    local url="https://static.rust-lang.org/rustup/dist/$target/rustup-init"
+    curl --proto '=https' --tlsv1.2 -fsSL "$url" -o "$tmp/rustup-init"
+    curl --proto '=https' --tlsv1.2 -fsSL "$url.sha256" -o "$tmp/rustup-init.sha256"
+    cd "$tmp"
+    local checksum
+    read -r checksum _ < rustup-init.sha256
+    [[ "$checksum" =~ ^[[:xdigit:]]{64}$ ]]
+    printf '%s  rustup-init\n' "$checksum" | sha256sum -c -
+    chmod 700 rustup-init
+    ./rustup-init -y --default-toolchain stable
+  )
   # shellcheck source=/dev/null
   source "$HOME/.cargo/env" || true
   rustup component add clippy rustfmt || true

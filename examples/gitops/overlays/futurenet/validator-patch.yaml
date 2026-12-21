@@ -5,6 +5,10 @@ kind: StellarNode
 metadata:
   name: validator
 spec:
+  maxUnavailable: 0
+  minAvailable: 1
+  topologySpreadConstraints: []
+  nodeType: Validator
   network: futurenet
   # Track the latest Futurenet-compatible build. Update via PR.
   version: "v22.0.0-preview"

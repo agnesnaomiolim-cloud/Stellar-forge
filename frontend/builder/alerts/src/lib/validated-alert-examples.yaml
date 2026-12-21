@@ -177,6 +177,6 @@ spec:
             component: security
           annotations:
             summary: "New critical CVE alerts detected in Stellar-K8s"
-            description: |
+            description: |-
               {{ $value }} new critical CVE alert(s) detected in the last 24h.
               Review the CVE dashboard and apply patches immediately.

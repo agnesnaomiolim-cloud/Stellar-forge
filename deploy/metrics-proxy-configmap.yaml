@@ -35,7 +35,7 @@ metadata:
     app.kubernetes.io/component: telemetry
     app.kubernetes.io/part-of: stellar-k8s
 data:
-  config.yaml: |
+  config.yaml: |-
     # Upstream Stellar Core metrics endpoint (sidecar: same pod, loopback)
     upstream: "http://127.0.0.1:11626/metrics"
 

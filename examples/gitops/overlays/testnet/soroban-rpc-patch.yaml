@@ -4,6 +4,10 @@ kind: StellarNode
 metadata:
   name: soroban-rpc
 spec:
+  maxUnavailable: 1
+  minAvailable: 1
+  topologySpreadConstraints: []
+  nodeType: SorobanRpc
   network: testnet
   version: "v21.1.0"
   resources:

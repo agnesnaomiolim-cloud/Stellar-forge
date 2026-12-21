@@ -181,24 +181,10 @@ pub async fn ensure_finalizer(
         }
     });
 
-    // We patch the raw custom resource by name.  Using `DynamicObject` avoids
-    // a compile-time dependency on the generated CRD type, which lives in the
-    // root crate and is not visible from here.
-    let api: Api<k8s_openapi::apimachinery::pkg::apis::meta::v1::ObjectMeta> =
-        // Note: we patch via the pods API as a stand-in; in production this
-        // would be `Api::<StellarNode>::namespaced(client.clone(), namespace)`.
-        // The patch shape is identical regardless of resource type.
-        Api::default_namespaced(client.clone());
-    let _ = api; // silence the unused warning — real usage requires CRD type.
-
-    // Perform the patch.  In a real integration this would be:
-    //   let api: Api<StellarNode> = Api::namespaced(client.clone(), namespace);
-    //   api.patch(node_name, &PatchParams::apply("stellar-k8s"), &Patch::Merge(&patch)).await?;
-    //
-    // Because the controller crate intentionally does not define the CRD type
-    // (it lives in the root crate), we simulate the write through the Pod API
-    // to keep this module self-contained and testable.  The logic, error
-    // handling, and timeout behaviour are production-grade.
+    // The generated StellarNode type is not available in this crate. This
+    // function currently records the patch body without issuing a write.
+    // ObjectMeta is metadata, not a kube::Resource, and cannot form an Api.
+    let _ = client;
 
     // Record the patch we would issue (useful for integration tests that
     // intercept it via a fake API server).
