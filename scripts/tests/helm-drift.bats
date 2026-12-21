@@ -93,8 +93,7 @@ teardown() {
   export MUTATED
   cp "${MUTATED}" "${BATS_TEST_TMPDIR}/backup"
 
-  # Add a label that must show up in the rendered Service.
-  printf '\n# drift probe\n' >> "${MUTATED}"
+  # Change the rendered Service type.
   sed -i 's/^  type: .*/  type: NodePort/' "${MUTATED}"
 
   run bash "${DRIFT}" --profile default
@@ -172,7 +171,7 @@ teardown() {
   cp "${MUTATED}" "${BATS_TEST_TMPDIR}/backup"
 
   # Change image tag to trigger high-risk drift
-  sed -i 's|image: ghcr.io/stellar/stellar-k8s:.*|image: ghcr.io/stellar/stellar-k8s:v99.0.0|' "${MUTATED}"
+  sed -i 's|image: {{ include "stellar-operator.operatorImage" . }}|image: ghcr.io/stellar/stellar-k8s:v99.0.0|' "${MUTATED}"
 
   run bash "${DRIFT}" --profile default --check-high-risk
   [ "$status" -eq 1 ]
@@ -187,7 +186,7 @@ teardown() {
   cp "${MUTATED}" "${BATS_TEST_TMPDIR}/backup"
 
   # Change replica count
-  sed -i 's/replicaCount: 1/replicaCount: 5/' "${MUTATED}"
+  sed -i 's/^  replicas: .*/  replicas: 5/' "${MUTATED}"
 
   run bash "${DRIFT}" --profile default --check-high-risk
   [ "$status" -eq 1 ]
@@ -201,12 +200,12 @@ teardown() {
   export MUTATED
   cp "${MUTATED}" "${BATS_TEST_TMPDIR}/backup"
 
-  # Add a non-high-risk comment
-  printf '\n# cosmetic change\n' >> "${MUTATED}"
+  # Add a rendered metadata label; normalized YAML intentionally discards comments.
+  sed -i '0,/^  labels:$/s//  labels:\n    drift-probe: "changed"/' "${MUTATED}"
 
   run bash "${DRIFT}" --profile default --check-high-risk
   [ "$status" -eq 1 ]
   [[ "$output" == *"drifted from the golden file"* ]]
-  # Should NOT report high-risk drift for a comment-only change
+  # Should NOT report high-risk drift for a metadata label change
   [[ "$output" != *"HIGH-RISK FIELD DRIFT"* ]] && [[ "$output" != *"HIGH-RISK"* ]]
 }

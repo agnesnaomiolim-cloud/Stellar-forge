@@ -74,6 +74,7 @@ PROFILES=(
 HIGH_RISK_PATTERNS=(
   'image:'
   'replicaCount:'
+  'replicas:'
   'resources:'
   'rules:'
   'secrets:'
@@ -113,12 +114,6 @@ command -v helm >/dev/null 2>&1 || { echo "ERROR: helm is not installed" >&2; ex
 command -v python3 >/dev/null 2>&1 || { echo "ERROR: python3 is not installed" >&2; exit 1; }
 [[ -d "${CHART_DIR}" ]] || { echo "ERROR: chart directory not found: ${CHART_DIR}" >&2; exit 1; }
 
-# Detect dyff (YAML-aware diff) availability
-HAS_DYFF=0
-if command -v dyff >/dev/null 2>&1; then
-  HAS_DYFF=1
-fi
-
 TEMP_DIR="$(mktemp -d)"
 cleanup() { rm -rf "${TEMP_DIR}"; }
 trap cleanup EXIT
@@ -128,7 +123,7 @@ mkdir -p "${GOLDEN_DIR}"
 echo "→ Helm template drift detection"
 echo "  chart:    ${CHART_DIR#"${PROJECT_ROOT}"/}"
 echo "  goldens:  ${GOLDEN_DIR#"${PROJECT_ROOT}"/}"
-echo "  dyff:     $([ "${HAS_DYFF}" -eq 1 ] && echo 'available' || echo 'not found — falling back to diff')"
+echo "  comparison: normalized manifests (unified diff)"
 echo "  high-risk checks: $([ "${CHECK_HIGH_RISK}" -eq 1 ] && echo 'enabled' || echo 'disabled')"
 echo ""
 
@@ -154,19 +149,12 @@ render_profile() {
   return 0
 }
 
-# ── Diff two YAML files, preferring dyff when available ──────────────────────
-# Outputs the diff to stdout and returns 0 if identical, 1 if different.
+# ── Compare canonical rendered manifests ────────────────────────────────────
+# The sorter already normalizes YAML. Use unified diff for both the result and
+# high-risk field analysis; a nonzero diff (including an I/O error) must fail CI.
 yaml_diff() {
-  # yaml_diff <left> <right> <output_file>
   local left="$1" right="$2" output="$3"
-
-  if [[ "${HAS_DYFF}" -eq 1 ]]; then
-    dyff between --output human "${left}" "${right}" > "${output}" 2>/dev/null || true
-  else
-    diff -u "${left}" "${right}" > "${output}" 2>&1 || true
-  fi
-
-  [[ -s "${output}" ]]
+  diff -u "${left}" "${right}" > "${output}" 2>&1
 }
 
 # ── Check for high-risk field changes in a diff ──────────────────────────────
@@ -234,7 +222,7 @@ for entry in "${PROFILES[@]}"; do
   if yaml_diff "${golden}" "${actual}" "${diff_file}"; then
     echo -e "  ${GREEN}✓${NC} ${name}: no drift (${docs} documents)"
   else
-    changed="$(grep -c '^[+-]' "${diff_file}" || true)"
+    changed="$(grep -c '^[+-][^+-]' "${diff_file}" || true)"
     echo -e "  ${RED}✗${NC} ${name}: rendered output drifted from the golden file (${changed} changed lines)"
 
     high_risk_count=0
@@ -256,11 +244,7 @@ for entry in "${PROFILES[@]}"; do
       echo -e "      ${RED}ALERT: Changed lines (${changed}) exceeds acceptable threshold (${MAX_CHANGED_LINES})${NC}"
     fi
     echo ""
-    if [[ "${HAS_DYFF}" -eq 1 ]]; then
-      head -80 "${diff_file}" | sed 's/^/      /'
-    else
-      head -80 "${diff_file}" | sed 's/^/      /'
-    fi
+    head -80 "${diff_file}" | sed 's/^/      /'
     if [[ "${changed}" -gt 80 ]]; then
       echo "      … diff truncated; run 'dyff between ${golden#"${PROJECT_ROOT}"/} <(helm template …)' for the full output"
     fi
