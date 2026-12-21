@@ -13,9 +13,8 @@
 
 name: Testnet Operator (controller)
 
-# The controller/ crate is its own Cargo workspace, so it is not covered by
-# the operator jobs in ci.yml. This gates the StellarTestnet operator
-# (issue #246): unit tests, release binary build and CRD drift.
+# This workflow gates the StellarTestnet operator independently of the
+# root operator CI (issue #246): unit tests, release binary build and CRD drift.
 on:
   push:
     branches: [main]
@@ -68,7 +67,7 @@ jobs:
       - name: Check CRD manifest is up to date
         run: |
           set -euo pipefail
-          ./target/release/stellar-testnet-operator crd > /tmp/crd.yaml
+          cargo run --locked --release --bin stellar-testnet-operator -- crd > /tmp/crd.yaml
           diff <(sed -n '/^apiVersion/,$p' deploy/stellartestnets.yaml) /tmp/crd.yaml \
             || {
               echo "::error::deploy/stellartestnets.yaml is stale; regenerate it with" \

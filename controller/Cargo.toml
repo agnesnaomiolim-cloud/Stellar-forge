@@ -2,10 +2,34 @@
 name = "controller"
 version = "0.1.0"
 edition = "2021"
+# This crate has two named operators, not a generic main binary.
+autobins = false
 description = "Stellar-K8s controller: deployment pipeline, admission webhook and ephemeral testnet operator modules"
 license = "Apache-2.0"
 
+[features]
+default = ["kube-backend"]
+kube-backend = []
+
+[[bin]]
+name = "pdb-controller"
+path = "src/bin/pdb-controller.rs"
+required-features = ["kube-backend"]
+
+[[bin]]
+name = "stellar-testnet-operator"
+path = "src/bin/stellar-testnet-operator.rs"
+
 [dependencies]
+# Dependencies used by the PDB and StellarTestnet operator modules.
+chrono = { version = "0.4", features = ["serde"] }
+ed25519-dalek = "2"
+futures = "0.3"
+schemars = { version = "0.8", features = ["chrono"] }
+serde_yaml = "0.9"
+sha2 = "0.10"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
 # Async runtime
 tokio = { version = "1", features = ["full"] }
 

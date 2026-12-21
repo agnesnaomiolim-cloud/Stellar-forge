@@ -44,7 +44,10 @@
 
 pub mod apis;
 pub mod autoscaler;
+pub mod crd;
 pub mod deployment;
 pub mod lifecycle;
+pub mod pdb;
 pub mod quorum;
 pub mod storage;
+pub mod testnet;
