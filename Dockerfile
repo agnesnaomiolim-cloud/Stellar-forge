@@ -37,6 +37,7 @@ ENV CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER=aarch64-linux-gnu-gcc
 
 # Copy the recipe and build dependencies first (cached layer)
 COPY --from=planner /app/recipe.json recipe.json
+COPY --from=planner /app/telemetry ./telemetry
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
   --mount=type=cache,target=/usr/local/cargo/git \
   --mount=type=cache,target=/app/target \
@@ -60,12 +61,7 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
       --bin stellar-watcher \
       --bin stellar-fork-detector \
       --bin soroban-cache-proxy && \
-    cp target/aarch64-unknown-linux-gnu/release/stellar-operator target/release/ && \
-    cp target/aarch64-unknown-linux-gnu/release/kubectl-stellar target/release/ && \
-    cp target/aarch64-unknown-linux-gnu/release/stellar-sidecar target/release/ && \
-    cp target/aarch64-unknown-linux-gnu/release/stellar-watcher target/release/ && \
-    cp target/aarch64-unknown-linux-gnu/release/stellar-fork-detector target/release/ && \
-    cp target/aarch64-unknown-linux-gnu/release/soroban-cache-proxy target/release/; \
+    artifact_dir=target/aarch64-unknown-linux-gnu/release; \
   else \
     cargo build --release \
       --bin stellar-operator \
@@ -73,16 +69,20 @@ RUN --mount=type=cache,target=/usr/local/cargo/registry \
       --bin stellar-sidecar \
       --bin stellar-watcher \
       --bin stellar-fork-detector \
-      --bin soroban-cache-proxy; \
-  fi
+      --bin soroban-cache-proxy && \
+    artifact_dir=target/release; \
+  fi && \
+  mkdir -p /app/bin && \
+  for bin in stellar-operator kubectl-stellar stellar-sidecar stellar-watcher stellar-fork-detector soroban-cache-proxy; do \
+    cp "$artifact_dir/$bin" "/app/bin/$bin" || exit 1; \
+  done
 
-# Strip binaries to reduce image size
-RUN strip /app/target/release/stellar-operator \
-    && strip /app/target/release/kubectl-stellar \
-    && strip /app/target/release/stellar-sidecar \
-    && strip /app/target/release/stellar-watcher \
-    && strip /app/target/release/stellar-fork-detector \
-    && strip /app/target/release/soroban-cache-proxy
+# Strip binaries with the target architecture's strip utility.
+RUN if [ "$TARGETARCH" = "arm64" ] && [ "$BUILDPLATFORM" != "$TARGETPLATFORM" ]; then \
+      aarch64-linux-gnu-strip /app/bin/*; \
+    else \
+      strip /app/bin/*; \
+    fi
 
 # ==============================================================================
 # Stage 4: Local Binaries - Fast local packaging from host build artifacts
@@ -130,12 +130,12 @@ LABEL org.opencontainers.image.description="Stellar-K8s Kubernetes Operator"
 LABEL org.opencontainers.image.licenses="Apache-2.0"
 
 # Copy stripped binaries
-COPY --from=builder /app/target/release/stellar-operator /stellar-operator
-COPY --from=builder /app/target/release/kubectl-stellar /kubectl-stellar
-COPY --from=builder /app/target/release/stellar-sidecar /stellar-sidecar
-COPY --from=builder /app/target/release/stellar-watcher /stellar-watcher
-COPY --from=builder /app/target/release/stellar-fork-detector /stellar-fork-detector
-COPY --from=builder /app/target/release/soroban-cache-proxy /soroban-cache-proxy
+COPY --from=builder /app/bin/stellar-operator /stellar-operator
+COPY --from=builder /app/bin/kubectl-stellar /kubectl-stellar
+COPY --from=builder /app/bin/stellar-sidecar /stellar-sidecar
+COPY --from=builder /app/bin/stellar-watcher /stellar-watcher
+COPY --from=builder /app/bin/stellar-fork-detector /stellar-fork-detector
+COPY --from=builder /app/bin/soroban-cache-proxy /soroban-cache-proxy
 
 # Run as non-root user (UID 65532 is the nonroot user in distroless)
 USER nonroot:nonroot

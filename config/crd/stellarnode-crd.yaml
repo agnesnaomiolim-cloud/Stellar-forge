@@ -377,7 +377,8 @@ spec:
                     type: integer
                   enableLedgerPruning:
                     default: false
-                    description: Prune old ledgers (history_ledgers and dependent history tables) during maintenance. Disabled by default because pruning is destructive.
+                    description: Prune old ledgers (history_ledgers and dependent history tables) during maintenance.
+                      Disabled by default because pruning is destructive.
                     type: boolean
                   enabled:
                     default: true
@@ -385,7 +386,8 @@ spec:
                     type: boolean
                   pruningRetentionDays:
                     default: 30
-                    description: 'Retention period for pruned ledgers in days (default: 30). Only used when enableLedgerPruning is true.'
+                    description: 'Retention period for pruned ledgers in days (default: 30). Only used when
+                      enableLedgerPruning is true.'
                     format: uint32
                     minimum: 0.0
                     type: integer
@@ -394,7 +396,8 @@ spec:
                     description: Coordination with read-pool for zero-downtime
                     type: boolean
                   schedule:
-                    description: 'Optional cron expression (6 fields with seconds, e.g., "0 0 2 * * *") that triggers compaction on a fixed schedule. When set, this takes precedence over windowStart/windowDuration.'
+                    description: 'Optional cron expression (6 fields with seconds, e.g., "0 0 2 * * *") that triggers
+                      compaction on a fixed schedule. When set, this takes precedence over windowStart/windowDuration.'
                     type: string
                   windowDuration:
                     description: Maintenance window duration (e.g., "2h")
@@ -528,7 +531,8 @@ spec:
                 - role
                 type: object
               forensicSnapshot:
-                description: 'Forensic snapshot: set `metadata.annotations["stellar.org/request-forensic-snapshot"]="true"`
+                description: 'Forensic snapshot: set
+                  `metadata.annotations["stellar.org/request-forensic-snapshot"]="true"`
                   to trigger a one-shot capture (PCAP, optional core dump) uploaded
                   to S3.'
                 nullable: true
@@ -1343,7 +1347,8 @@ spec:
                     type: string
                 type: object
               backupConfig:
-                description: Pre-upgrade backup configuration for Validator PVC snapshots. When set, the operator snapshots the PVC before applying a new version.
+                description: Pre-upgrade backup configuration for Validator PVC snapshots. When set, the operator
+                  snapshots the PVC before applying a new version.
                 nullable: true
                 properties:
                   encryptionKeyRef:
@@ -1352,11 +1357,13 @@ spec:
                     type: string
                   flushBeforeSnapshot:
                     default: false
-                    description: If true, the operator will attempt to flush/lock the Stellar database briefly before creating the snapshot.
+                    description: If true, the operator will attempt to flush/lock the Stellar database briefly before
+                      creating the snapshot.
                     type: boolean
                   readyTimeoutSeconds:
                     default: 300
-                    description: Maximum time in seconds to wait for the snapshot to become ReadyToUse before failing the upgrade.
+                    description: Maximum time in seconds to wait for the snapshot to become ReadyToUse before failing
+                      the upgrade.
                     format: uint64
                     minimum: 0.0
                     type: integer
@@ -1366,7 +1373,8 @@ spec:
                     type: string
                 type: object
               upgradeSafety:
-                description: Snapshot-based upgrade safety. When enabled, the operator pauses the StatefulSet rollout, creates a CSI VolumeSnapshot of the data PVC, and resumes the image update only after ReadyToUse.
+                description: Snapshot-based upgrade safety. When enabled, the operator pauses the StatefulSet rollout,
+                  creates a CSI VolumeSnapshot of the data PVC, and resumes the image update only after ReadyToUse.
                 nullable: true
                 properties:
                   enabled:
@@ -1379,7 +1387,8 @@ spec:
                     type: string
                   flushBeforeSnapshot:
                     default: false
-                    description: If true, the operator will attempt to flush/lock the Stellar database briefly before creating the snapshot.
+                    description: If true, the operator will attempt to flush/lock the Stellar database briefly before
+                      creating the snapshot.
                     type: boolean
                   readyTimeoutSeconds:
                     default: 300

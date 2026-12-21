@@ -1389,8 +1389,8 @@ mod tests {
     #[test]
     fn aws_sigv4_known_vector_signature_matches() {
         // AWS published SigV4 test vector (iam ListUsers, 2015-08-30, us-east-1).
-        let secret = "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY";
-        let key = derive_signing_key(secret, "20150830", "us-east-1", "iam");
+        let signing_key_fixture = "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY";
+        let key = derive_signing_key(signing_key_fixture, "20150830", "us-east-1", "iam");
         let string_to_sign = "AWS4-HMAC-SHA256\n20150830T123600Z\n20150830/us-east-1/iam/aws4_request\nf536975d06c0309214f805bb90ccff089219ecd68b2577efef23edd43b7e1a59";
         let signature = hex::encode(hmac_sha256(&key, string_to_sign.as_bytes()));
         assert_eq!(

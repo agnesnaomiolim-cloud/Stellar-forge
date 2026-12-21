@@ -337,7 +337,7 @@ fn unmount_tmpfs(mount_point: &Path) -> Result<(), TmpfsError> {
 
     // Lazy unmount: detach the filesystem from the namespace and clean up
     // once the last reference is dropped.
-    let ret = unsafe { libc::umount2(target.as_ptr(), libc::MNT_DETACH as libc::int) };
+    let ret = unsafe { libc::umount2(target.as_ptr(), libc::MNT_DETACH) };
 
     if ret != 0 {
         return Err(TmpfsError::IOError(IOError::last_os_error()));

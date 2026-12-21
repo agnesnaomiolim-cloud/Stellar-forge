@@ -10,6 +10,14 @@ inputs:
     description: Extra rustup components (e.g. "rustfmt clippy")
     required: false
     default: ""
+  targets:
+    description: Extra Rust compilation targets
+    required: false
+    default: ""
+  workspaces:
+    description: Cargo workspaces to cache
+    required: false
+    default: ""
   toolchain:
     description: Rust toolchain version
     required: false
@@ -31,6 +39,7 @@ runs:
       with:
         toolchain: ${{ inputs.toolchain }}
         components: ${{ inputs.components }}
+        targets: ${{ inputs.targets }}
 
     - name: Install system dependencies
       shell: bash
@@ -47,6 +56,7 @@ runs:
       uses: Swatinem/rust-cache@v2
       with:
         shared-key: ${{ inputs.cache-key }}
+        workspaces: ${{ inputs.workspaces }}
         # Cache ~/.cargo/bin so cargo-installed tools (cargo-audit, tarpaulin,
         # cargo-watch) are restored across runs without reinstalling.
         cache-directories: |

@@ -141,7 +141,8 @@ spec:
                   prioritizeInternal:
                     type: boolean
                     default: true
-                    description: When true, intra-cluster mTLS traffic is placed in a strict priority class above public ingress.
+                    description: When true, intra-cluster mTLS traffic is placed in a strict priority class above public
+                      ingress.
                   internalCIDRs:
                     type: array
                     items:

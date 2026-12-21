@@ -43,6 +43,12 @@
       "apiVersion": "stellar.org/v1alpha1"
     },
     {
+      "file": "StellarFailover-stellar.org-v1alpha1.json",
+      "source": "config/crd/stellardr-crd.yaml",
+      "kind": "StellarFailover",
+      "apiVersion": "stellar.org/v1alpha1"
+    },
+    {
       "file": "StellarFederation-stellar.org-v1alpha1.json",
       "source": "config/crd/stellarfederation-crd.yaml",
       "kind": "StellarFederation",

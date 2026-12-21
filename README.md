@@ -97,3 +97,18 @@ mint/burn/transfer happy paths, approve and `transfer_from`, blacklist and
 freeze enforcement (including the multi-sig quorum needed to un-blacklist),
 proportional yield distribution with dust and restricted-recipient skipping,
 multi-sig config updates, and admin transfer.
+
+## Kubernetes quickstart
+
+From the repository root, with Docker, kind, kubectl, Helm, and Cargo installed,
+run the end-to-end verification of the Stellar-K8s operator:
+
+```bash
+bash scripts/quickstart-verify.sh
+```
+
+The script creates a local kind cluster, builds and loads the operator image,
+installs the local Helm chart, applies a sample StellarNode, and checks that the
+operator and CRD are ready. The test cluster is removed at the end.
+
+See [the verification script](scripts/quickstart-verify.sh) for options and prerequisites.

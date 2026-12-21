@@ -183,8 +183,7 @@ while IFS=: read -r file lineno content; do
     echo "$content" | grep -q '#.*safe\|# ok\|# intentional' && continue
     finding "$file" "$lineno" "Workflow env block injects a secret into a plain env var — consider masking"
 done < <(grep -rn --include="*.yml" --include="*.yaml" \
-    -A1 'env:' .github/workflows/ \
-    | grep '\${{.*secrets\.' \
+    -E '^[[:space:]]+[A-Z_][A-Z0-9_]*:[[:space:]]*.*\$\{\{[[:space:]]*secrets\.' .github/workflows/ \
     | grep -v 'GITHUB_TOKEN\|CODECOV_TOKEN' \
     || true)
 

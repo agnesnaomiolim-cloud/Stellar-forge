@@ -33,18 +33,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
+      - name: Setup Rust toolchain and cache
+        uses: ./.github/actions/setup-rust
         with:
           components: rustfmt, clippy
-          # soroban-sdk 28 rejects wasm32-unknown-unknown on newer Rust.
           targets: wasm32v1-none
-
-      - name: Setup Rust cache
-        uses: Swatinem/rust-cache@v2
-        with:
           workspaces: contracts/royalty-splitter
-          shared-key: "ci-royalty-splitter"
+          cache-key: ci-royalty-splitter
 
       - name: Install Stellar CLI
         run: |

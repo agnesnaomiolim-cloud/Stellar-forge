@@ -39,6 +39,99 @@
               "type": "string",
               "default": "1m",
               "description": "Sync interval"
+            },
+            "commitHash": {
+              "type": "string",
+              "description": "Pinned Git commit hash currently applied"
+            },
+            "previousCommitHash": {
+              "type": "string",
+              "description": "Previous Git commit hash used for rollback"
+            }
+          }
+        },
+        "healthCheck": {
+          "type": "object",
+          "description": "Node sync health monitoring for automated rollback",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Enable health-based automated rollback"
+            },
+            "prometheusEndpoint": {
+              "type": "string",
+              "description": "Prometheus endpoint used to query node sync health"
+            },
+            "rollbackTimeout": {
+              "type": "string",
+              "default": "5m",
+              "description": "Maximum time to wait before triggering rollback"
+            }
+          }
+        },
+        "secretInjection": {
+          "type": "object",
+          "description": "GitOps-driven immutable secret injection configuration",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false,
+              "description": "Enable GitOps-driven secret injection"
+            },
+            "provider": {
+              "type": "string",
+              "enum": [
+                "SealedSecrets",
+                "SOPS"
+              ],
+              "description": "Encrypted manifest provider"
+            },
+            "sops": {
+              "type": "object",
+              "description": "SOPS-specific configuration",
+              "properties": {
+                "ageKeySecretRef": {
+                  "type": "string",
+                  "description": "Secret reference containing the age master key"
+                },
+                "encryptedManifestPath": {
+                  "type": "string",
+                  "description": "Path to the age-encrypted SOPS manifest"
+                }
+              }
+            },
+            "sealedSecrets": {
+              "type": "object",
+              "description": "Bitnami SealedSecrets-specific configuration",
+              "properties": {
+                "controllerNamespace": {
+                  "type": "string",
+                  "default": "kube-system",
+                  "description": "Namespace of the SealedSecrets controller"
+                }
+              }
+            },
+            "tmpfs": {
+              "type": "object",
+              "description": "Ephemeral tmpfs volume mount configuration",
+              "properties": {
+                "mountPath": {
+                  "type": "string",
+                  "default": "/var/run/secrets/stellar",
+                  "description": "In-memory mount path for decrypted payload"
+                },
+                "sizeLimit": {
+                  "type": "string",
+                  "default": "16Mi",
+                  "description": "Maximum size of the tmpfs volume"
+                }
+              }
+            },
+            "hardFailOnDecryptError": {
+              "type": "boolean",
+              "default": true,
+              "description": "Refuse to boot if decryption fails rather than falling back"
             }
           }
         },
@@ -95,12 +188,39 @@
           "type": "string",
           "format": "date-time"
         },
+        "lastAppliedCommit": {
+          "type": "string",
+          "description": "Git commit hash most recently applied to the cluster"
+        },
+        "lastRollbackTime": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "rollbackReason": {
+          "type": "string"
+        },
+        "secretInjectionStatus": {
+          "type": "object",
+          "properties": {
+            "decrypted": {
+              "type": "boolean"
+            },
+            "mountedPath": {
+              "type": "string"
+            },
+            "lastError": {
+              "type": "string"
+            }
+          }
+        },
         "syncStatus": {
           "type": "string",
           "enum": [
             "Synced",
             "OutOfSync",
-            "Unknown"
+            "Unknown",
+            "RollingBack",
+            "Degraded"
           ]
         }
       }
