@@ -136,7 +136,7 @@ render_profile() {
   if ! helm template "${RELEASE_NAME}" "${CHART_DIR}" \
         --namespace "${RELEASE_NAMESPACE}" \
         ${extra} 2>"${stderr_file}" \
-      | python3 "${SORTER}" > "${dest}" 2>>"${stderr_file}"; then
+      | python3 "${SORTER}" --width 60 > "${dest}" 2>>"${stderr_file}"; then
     echo -e "  ${RED}✗${NC} ${name}: render failed"
     sed 's/^/      /' "${stderr_file}"
     return 1

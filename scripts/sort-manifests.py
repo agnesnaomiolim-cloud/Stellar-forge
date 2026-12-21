@@ -32,6 +32,7 @@ most CI runners; install with `pip install pyyaml` if missing).
 
 from __future__ import annotations
 
+import argparse
 import sys
 from typing import Any
 
@@ -82,9 +83,16 @@ def _doc_sort_key(doc: dict) -> tuple[str, str, str]:
 
 
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("file", nargs="?", help="Read YAML from a file instead of stdin")
+    parser.add_argument("--width", type=int, default=10**9, help="YAML emitter wrapping width")
+    args = parser.parse_args()
+    if args.width < 1:
+        parser.error("--width must be positive")
+
     # Read from a file argument or stdin.
-    if len(sys.argv) > 1:
-        with open(sys.argv[1], encoding="utf-8") as fh:
+    if args.file:
+        with open(args.file, encoding="utf-8") as fh:
             raw = fh.read()
     else:
         raw = sys.stdin.read()
@@ -104,7 +112,7 @@ def main() -> None:
         allow_unicode=True,
         sort_keys=True,   # belt-and-suspenders: also sorts at the YAML emitter level
         explicit_start=True,
-        width=10**9,      # avoid spurious wrapping diffs vs committed manifests
+        width=args.width,
     )
     sys.stdout.write(output)
 
