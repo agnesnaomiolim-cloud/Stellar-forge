@@ -433,6 +433,11 @@ security:
   imagePolicy:
     allowLatestTag: false
 
+  egressShaper:
+    enabled: false
+    internalRate: 10gbit
+    externalRate: 1gbit
+    burst: 32kb
     internalSubnets: []
 
 # Network Isolation — prevents cross-network traffic between Mainnet and Testnet namespaces.
