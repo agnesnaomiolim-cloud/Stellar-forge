@@ -127,6 +127,9 @@ impl Default for ProfilingController {
 }
 
 #[cfg(test)]
+pub(crate) static PROFILING_ENV_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+#[cfg(test)]
 mod tests {
     use super::*;
 
@@ -139,6 +142,7 @@ mod tests {
 
     #[test]
     fn test_profiling_controller_env() {
+        let _guard = PROFILING_ENV_LOCK.lock().unwrap();
         std::env::set_var("REST_API_PROFILING_ENABLED", "true");
         assert!(ProfilingController::check_profiling_enabled());
         std::env::remove_var("REST_API_PROFILING_ENABLED");

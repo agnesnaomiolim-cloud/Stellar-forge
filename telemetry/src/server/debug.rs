@@ -84,16 +84,24 @@ pub fn debug_routes() -> Router {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use tower::ServiceExt;
     use axum::http::Request;
+    use tower::ServiceExt;
 
     #[tokio::test]
     async fn test_debug_heap_route_disabled() {
+        let _guard = crate::profiling::allocator::PROFILING_ENV_LOCK
+            .lock()
+            .unwrap();
         std::env::remove_var("REST_API_PROFILING_ENABLED");
         std::env::remove_var("MALLOC_CONF");
         let app = debug_routes();
         let response = app
-            .oneshot(Request::builder().uri("/debug/pprof/heap").body(axum::body::Body::empty()).unwrap())
+            .oneshot(
+                Request::builder()
+                    .uri("/debug/pprof/heap")
+                    .body(axum::body::Body::empty())
+                    .unwrap(),
+            )
             .await
             .unwrap();
         assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
@@ -101,10 +109,18 @@ mod tests {
 
     #[tokio::test]
     async fn test_debug_heap_route_enabled() {
+        let _guard = crate::profiling::allocator::PROFILING_ENV_LOCK
+            .lock()
+            .unwrap();
         std::env::set_var("REST_API_PROFILING_ENABLED", "true");
         let app = debug_routes();
         let response = app
-            .oneshot(Request::builder().uri("/debug/pprof/heap").body(axum::body::Body::empty()).unwrap())
+            .oneshot(
+                Request::builder()
+                    .uri("/debug/pprof/heap")
+                    .body(axum::body::Body::empty())
+                    .unwrap(),
+            )
             .await
             .unwrap();
         assert_eq!(response.status(), StatusCode::OK);
