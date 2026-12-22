@@ -13,6 +13,9 @@ spec:
   network: {{ .Values.network }}
   version: {{ .Values.version | quote }}
   replicas: {{ if eq .Values.nodeType "Validator" }}1{{ else }}{{ .Values.soroban.replicas | default .Values.replicas }}{{ end }}
+  maxUnavailable: {{ if eq .Values.nodeType "Validator" }}0{{ else }}1{{ end }}
+  minAvailable: 1
+  topologySpreadConstraints: []
   podAntiAffinity: Soft
   resources:
     requests:
