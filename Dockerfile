@@ -95,7 +95,7 @@ COPY target/release/soroban-cache-proxy /soroban-cache-proxy
 # ==============================================================================
 # Stage 5: Runtime Local - Minimal image for local dev (no container recompile)
 # ==============================================================================
-FROM gcr.io/distroless/cc-debian12:nonroot AS runtime-local
+FROM gcr.io/distroless/cc-debian12:nonroot@sha256:9dac0a79194e45a7da0158a9c6da57b217585af0786db3845d1f0ec1a0dd182f AS runtime-local
 
 # Labels for container registry
 LABEL org.opencontainers.image.source="https://github.com/stellar/stellar-k8s"
@@ -122,7 +122,7 @@ ENTRYPOINT ["/stellar-operator"]
 # ==============================================================================
 # Stage 6: Runtime - Minimal distroless image (~15-20MB total)
 # ==============================================================================
-FROM gcr.io/distroless/cc-debian12:nonroot AS runtime
+FROM gcr.io/distroless/cc-debian12:nonroot@sha256:9dac0a79194e45a7da0158a9c6da57b217585af0786db3845d1f0ec1a0dd182f AS runtime
 
 # Labels for container registry
 LABEL org.opencontainers.image.source="https://github.com/stellar/stellar-k8s"

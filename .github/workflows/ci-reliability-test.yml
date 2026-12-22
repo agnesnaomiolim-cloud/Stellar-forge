@@ -31,24 +31,22 @@ jobs:
 
       - name: Validate base image digest
         run: |
-          # Extract the digest from Dockerfile (strip optional "AS <stage>" suffix)
-          DIGEST=$(grep -E "FROM debian:bookworm-slim@sha256:" Dockerfile | sed -E 's/.*@(sha256:[a-fA-F0-9]{64}).*/\1/')
-          echo "Found digest: $DIGEST"
-
-          # Verify it's a valid SHA256 (64 hex characters)
+          # Validate the actual non-root distroless runtime base (both runtime stages).
+          image="gcr.io/distroless/cc-debian12:nonroot"
+          mapfile -t digests < <(awk -v image="$image" '
+            $1 == "FROM" && index($2, image "@") == 1 {
+              sub(/^.*@/, "", $2); print $2
+            }' Dockerfile)
+          if [[ "${#digests[@]}" -ne 2 || "${digests[0]:-}" != "${digests[1]:-}" ]]; then
+            echo "Both runtime stages must use the same pinned distroless image"
+            exit 1
+          fi
+          DIGEST="${digests[0]}"
           if [[ ! "$DIGEST" =~ ^sha256:[a-fA-F0-9]{64}$ ]]; then
-            echo "❌ Invalid digest format: $DIGEST"
-            echo "Expected: sha256:[64 hex characters]"
+            echo "Invalid digest format: $DIGEST"
             exit 1
           fi
-
-          # Verify the digest exists (pull by digest)
-          echo "🔍 Verifying digest exists on registry..."
-          if ! docker pull debian:bookworm-slim@$DIGEST; then
-            echo "❌ Digest not found on registry: $DIGEST"
-            exit 1
-          fi
-
+          docker pull "$image@$DIGEST"
           echo "✅ Docker base image digest is valid"
 
       - name: Test Docker build
@@ -131,7 +129,8 @@ jobs:
               | sed 's/^[[:space:]]*//' | sort -u)
             VERSION_COUNT=$(echo "$VERSIONS" | wc -l)
             # Find all uses of this action (normalize indentation so whitespace ≠ version)
-            VERSIONS=$(find .github -name "*.yml" -exec grep -h "uses: $action@" {} \; | sed 's/^[[:space:]]*//' | sort -u)
+            VERSIONS=$(find .github -name "*.yml" -exec grep -h "uses: $action@" {} \; \
+              | sed 's/^[[:space:]]*//' | sort -u)
             VERSION_COUNT=$(echo "$VERSIONS" | grep -c . || true)
 
             if [ $VERSION_COUNT -gt 1 ]; then

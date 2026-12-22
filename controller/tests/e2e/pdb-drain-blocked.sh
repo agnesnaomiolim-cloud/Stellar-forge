@@ -13,6 +13,7 @@ set -euo pipefail
 CLUSTER="${CLUSTER:-pdb-e2e}"
 NS=stellar
 HERE="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$(cd "$HERE/../../.." && pwd)"
 CTRL_PID=""
 KEEP="${KEEP_CLUSTER:-0}"
 
@@ -46,6 +47,8 @@ log "Creating kind cluster (1 control plane + 4 workers)"
 kind create cluster --name "$CLUSTER" --config "$HERE/kind-config.yaml" --wait 120s
 
 log "Installing a minimal StellarNode CRD and 4 validators"
+kubectl apply -f "$HERE/crd.yaml"
+kubectl wait --for=condition=Established crd/stellarnodes.stellar.org --timeout=60s
 kubectl apply -f "$HERE/fixtures.yaml"
 kubectl -n "$NS" rollout status statefulset/v1 statefulset/v2 statefulset/v3 statefulset/v4 --timeout=180s
 
@@ -55,8 +58,9 @@ set_status v1 Syncing "$NOW"
 for v in v2 v3 v4; do set_status "$v" Ready "$OLD"; done
 
 log "Starting the PDB controller"
-( cd "$HERE/../.." && cargo build --features kube-backend --bin pdb-controller )
-PDB_RECONCILE_INTERVAL_SECS=5 RUST_LOG=info "$HERE/../../target/debug/pdb-controller" &
+( cd "$ROOT" && cargo build --locked -p controller --features kube-backend --bin pdb-controller \
+  --target-dir "$ROOT/target" )
+PDB_RECONCILE_INTERVAL_SECS=5 RUST_LOG=info "$ROOT/target/debug/pdb-controller" &
 CTRL_PID=$!
 
 log "A validator is syncing -> PDB must block disruption"
