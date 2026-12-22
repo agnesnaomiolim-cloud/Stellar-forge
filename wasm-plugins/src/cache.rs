@@ -310,10 +310,7 @@ impl FailOpenCache {
     /// entirely instead of failing the plugin, so reads still reach the RPC.
     pub fn new(config: CacheConfig) -> Self {
         let cache = StateCache::new(config).ok();
-        Self {
-            cache,
-            bypasses: 0,
-        }
+        Self { cache, bypasses: 0 }
     }
 
     /// Serve a read-only request, falling back to `upstream` on any cache miss

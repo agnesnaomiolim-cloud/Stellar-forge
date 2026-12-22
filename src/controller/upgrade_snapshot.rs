@@ -136,7 +136,11 @@ async fn patch_statefulset_partition(
     });
 
     match api
-        .patch(&name, &PatchParams::apply("stellar-operator"), &Patch::Merge(&patch))
+        .patch(
+            &name,
+            &PatchParams::apply("stellar-operator"),
+            &Patch::Merge(&patch),
+        )
         .await
     {
         Ok(_) => {

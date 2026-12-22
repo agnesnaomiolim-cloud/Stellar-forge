@@ -271,9 +271,15 @@ mod tests {
 
     #[test]
     fn validate_rejects_zero_min_replicas() {
-        let spec = AutoscalerSpec { min_replicas: 0, ..AutoscalerSpec::default() };
+        let spec = AutoscalerSpec {
+            min_replicas: 0,
+            ..AutoscalerSpec::default()
+        };
         let err = spec.validate().unwrap_err();
-        assert!(err.contains("minReplicas"), "error should mention minReplicas: {err}");
+        assert!(
+            err.contains("minReplicas"),
+            "error should mention minReplicas: {err}"
+        );
     }
 
     #[test]
@@ -368,7 +374,10 @@ mod tests {
         let spec = AutoscalerSpec::default();
         let json = serde_json::to_value(&spec).expect("to_value");
         // Kubernetes CRD convention: camelCase field names
-        assert!(json.get("minReplicas").is_some(), "expected camelCase minReplicas");
+        assert!(
+            json.get("minReplicas").is_some(),
+            "expected camelCase minReplicas"
+        );
         assert!(json.get("maxReplicas").is_some());
         assert!(json.get("targetPendingPerReplica").is_some());
         assert!(json.get("scaleDownStabilisationSecs").is_some());

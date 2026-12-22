@@ -34,9 +34,7 @@ use std::time::{Duration, Instant};
 use stellar_k8s::gateway::health::{
     CircuitBreakerConfig, ClusterHealth, ClusterHealthConfig, ClusterHealthMonitor,
 };
-use stellar_k8s::gateway::router::{
-    MultiRegionRouter, RouteReason, RouterConfig, RpcMethodKind,
-};
+use stellar_k8s::gateway::router::{MultiRegionRouter, RouteReason, RouterConfig, RpcMethodKind};
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -109,8 +107,7 @@ async fn build_n_cluster_monitor(n: usize, max_lag: u64) -> ClusterHealthMonitor
 const WRITE_BODY: &[u8] =
     br#"{"jsonrpc":"2.0","id":1,"method":"sendTransaction","params":{"tx":"abc"}}"#;
 
-const READ_BODY: &[u8] =
-    br#"{"jsonrpc":"2.0","id":1,"method":"getLatestLedger","params":{}}"#;
+const READ_BODY: &[u8] = br#"{"jsonrpc":"2.0","id":1,"method":"getLatestLedger","params":{}}"#;
 
 const SIMULATE_BODY: &[u8] =
     br#"{"jsonrpc":"2.0","id":1,"method":"simulateTransaction","params":{"tx":"abc"}}"#;
@@ -130,7 +127,9 @@ async fn load_10k_reads_all_route_to_lowest_latency() {
 
     for _ in 0..N {
         let decision = router.route(READ_BODY).await;
-        if decision.target_cluster_id != "secondary" || decision.reason != RouteReason::LowestLatency {
+        if decision.target_cluster_id != "secondary"
+            || decision.reason != RouteReason::LowestLatency
+        {
             errors += 1;
         }
     }
@@ -165,12 +164,17 @@ async fn load_10k_writes_all_route_to_primary() {
 
     for _ in 0..N {
         let decision = router.route(WRITE_BODY).await;
-        if decision.target_cluster_id != "primary" || decision.reason != RouteReason::PrimaryHealthy {
+        if decision.target_cluster_id != "primary" || decision.reason != RouteReason::PrimaryHealthy
+        {
             errors += 1;
         }
     }
 
-    assert_eq!(errors, 0, "all {} writes should route to healthy primary", N);
+    assert_eq!(
+        errors, 0,
+        "all {} writes should route to healthy primary",
+        N
+    );
     let metrics = router.metrics();
     assert_eq!(metrics.write_requests, N as u64);
     assert_eq!(metrics.failovers, 0);
@@ -258,10 +262,9 @@ async fn failover_on_10_ledger_sync_delay_write_traffic() {
     let monitor = build_two_cluster_monitor(
         100, // primary ledger (lagging)
         111, // secondary ledger (ahead → max_ledger)
-        5_000,
-        3_000,
-        10, // max_lag_ledgers
-    ).await;
+        5_000, 3_000, 10, // max_lag_ledgers
+    )
+    .await;
     let router = MultiRegionRouter::new(monitor, RouterConfig::default());
 
     const N: usize = 1_000;
@@ -289,10 +292,9 @@ async fn failover_on_10_ledger_sync_delay_read_traffic() {
     let monitor = build_two_cluster_monitor(
         100, // primary lagging
         111, // secondary ahead
-        5_000,
-        3_000,
-        10,
-    ).await;
+        5_000, 3_000, 10,
+    )
+    .await;
     let router = MultiRegionRouter::new(monitor, RouterConfig::default());
 
     const N: usize = 1_000;
@@ -443,8 +445,12 @@ async fn circuit_breaker_isolates_failed_cluster() {
     );
 
     // Both clusters have fresh ledger data.
-    monitor.update_cluster_health("primary", true, 100, 5_000).await;
-    monitor.update_cluster_health("secondary", true, 100, 3_000).await;
+    monitor
+        .update_cluster_health("primary", true, 100, 5_000)
+        .await;
+    monitor
+        .update_cluster_health("secondary", true, 100, 3_000)
+        .await;
 
     // Verify primary is initially selected for writes.
     let router = MultiRegionRouter::new(monitor, RouterConfig::default());
@@ -484,8 +490,12 @@ async fn circuit_breaker_isolates_failed_cluster() {
         false,
     );
 
-    monitor2.update_cluster_health("primary", true, 100, 5_000).await;
-    monitor2.update_cluster_health("secondary", true, 100, 3_000).await;
+    monitor2
+        .update_cluster_health("primary", true, 100, 5_000)
+        .await;
+    monitor2
+        .update_cluster_health("secondary", true, 100, 3_000)
+        .await;
 
     // Open breaker by recording 1 failure.
     monitor2.record_probe_failure("primary").await;
@@ -541,8 +551,12 @@ async fn circuit_breaker_blocks_reads_from_failed_cluster() {
         },
         false,
     );
-    m_before.update_cluster_health("bad-cluster", true, 100, 500).await;
-    m_before.update_cluster_health("good-cluster", true, 100, 5_000).await;
+    m_before
+        .update_cluster_health("bad-cluster", true, 100, 500)
+        .await;
+    m_before
+        .update_cluster_health("good-cluster", true, 100, 5_000)
+        .await;
 
     // Initially, bad-cluster should win on reads (lowest latency).
     let router_before = MultiRegionRouter::new(m_before, RouterConfig::default());
@@ -577,8 +591,12 @@ async fn circuit_breaker_blocks_reads_from_failed_cluster() {
         },
         false,
     );
-    monitor_after.update_cluster_health("bad-cluster", true, 100, 500).await;
-    monitor_after.update_cluster_health("good-cluster", true, 100, 5_000).await;
+    monitor_after
+        .update_cluster_health("bad-cluster", true, 100, 500)
+        .await;
+    monitor_after
+        .update_cluster_health("good-cluster", true, 100, 5_000)
+        .await;
 
     // Open the breaker on bad-cluster.
     monitor_after.record_probe_failure("bad-cluster").await;
@@ -671,11 +689,9 @@ async fn dynamic_failover_and_recovery() {
     let router = MultiRegionRouter::new(monitor, RouterConfig::default());
 
     // Phase 1: Both in sync at ledger 100.
-    router
-        .health_snapshot()
-        .await; // just to init snapshot
-    // We need to access the monitor; let's rebuild since we can't get it back.
-    // Instead use the snapshot to verify, then update the underlying monitor.
+    router.health_snapshot().await; // just to init snapshot
+                                    // We need to access the monitor; let's rebuild since we can't get it back.
+                                    // Instead use the snapshot to verify, then update the underlying monitor.
 
     // Rebuild for phase 1.
     let monitor1 = ClusterHealthMonitor::new();
@@ -697,8 +713,12 @@ async fn dynamic_failover_and_recovery() {
         },
         false,
     );
-    monitor1.update_cluster_health("primary", true, 100, 5_000).await;
-    monitor1.update_cluster_health("secondary", true, 100, 3_000).await;
+    monitor1
+        .update_cluster_health("primary", true, 100, 5_000)
+        .await;
+    monitor1
+        .update_cluster_health("secondary", true, 100, 3_000)
+        .await;
 
     let router1 = MultiRegionRouter::new(monitor1, RouterConfig::default());
 
@@ -726,8 +746,12 @@ async fn dynamic_failover_and_recovery() {
         },
         false,
     );
-    monitor2.update_cluster_health("primary", true, 100, 5_000).await; // lagging
-    monitor2.update_cluster_health("secondary", true, 111, 3_000).await; // ahead
+    monitor2
+        .update_cluster_health("primary", true, 100, 5_000)
+        .await; // lagging
+    monitor2
+        .update_cluster_health("secondary", true, 111, 3_000)
+        .await; // ahead
 
     let router2 = MultiRegionRouter::new(monitor2, RouterConfig::default());
 
@@ -758,13 +782,20 @@ async fn dynamic_failover_and_recovery() {
         },
         false,
     );
-    monitor3.update_cluster_health("primary", true, 112, 5_000).await; // recovered
-    monitor3.update_cluster_health("secondary", true, 112, 3_000).await;
+    monitor3
+        .update_cluster_health("primary", true, 112, 5_000)
+        .await; // recovered
+    monitor3
+        .update_cluster_health("secondary", true, 112, 3_000)
+        .await;
 
     let router3 = MultiRegionRouter::new(monitor3, RouterConfig::default());
 
     let dec = router3.route(WRITE_BODY).await;
-    assert_eq!(dec.target_cluster_id, "primary", "phase 3: primary recovered");
+    assert_eq!(
+        dec.target_cluster_id, "primary",
+        "phase 3: primary recovered"
+    );
     assert_eq!(dec.reason, RouteReason::PrimaryHealthy);
 }
 
@@ -844,8 +875,12 @@ async fn degraded_fallback_when_all_clusters_high_latency() {
     );
 
     // Both clusters exceed the 500ms latency threshold → degraded
-    monitor.update_cluster_health("slow-primary", true, 100, 600_000).await;
-    monitor.update_cluster_health("slow-secondary", true, 100, 800_000).await;
+    monitor
+        .update_cluster_health("slow-primary", true, 100, 600_000)
+        .await;
+    monitor
+        .update_cluster_health("slow-secondary", true, 100, 800_000)
+        .await;
 
     let router = MultiRegionRouter::new(
         monitor,
@@ -884,7 +919,9 @@ async fn no_cluster_available_when_degraded_fallback_disabled() {
 
     // High latency → degraded (not Unhealthy, so breaker is still closed,
     // but ClusterHealth::Degraded does not pass allows_writes())
-    monitor.update_cluster_health("slow", true, 100, 600_000).await;
+    monitor
+        .update_cluster_health("slow", true, 100, 600_000)
+        .await;
 
     let router = MultiRegionRouter::new(
         monitor,
@@ -930,8 +967,12 @@ async fn metrics_accuracy_under_mixed_load() {
         false,
     );
 
-    monitor.update_cluster_health("primary", true, 100, 5_000).await;
-    monitor.update_cluster_health("secondary", true, 100, 3_000).await;
+    monitor
+        .update_cluster_health("primary", true, 100, 5_000)
+        .await;
+    monitor
+        .update_cluster_health("secondary", true, 100, 3_000)
+        .await;
 
     let router = MultiRegionRouter::new(monitor, RouterConfig::default());
 

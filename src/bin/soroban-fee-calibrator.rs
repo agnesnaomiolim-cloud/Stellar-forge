@@ -17,9 +17,7 @@
 
 use clap::Parser;
 use std::path::PathBuf;
-use stellar_telemetry::calibration::{
-    CalibrationExporter, CalibratorConfig, FeeConfiguration,
-};
+use stellar_telemetry::calibration::{CalibrationExporter, CalibratorConfig, FeeConfiguration};
 use tracing::{info, Level};
 use tracing_subscriber::FmtSubscriber;
 

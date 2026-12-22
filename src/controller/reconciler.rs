@@ -4813,11 +4813,7 @@ pub(crate) fn calculate_retry_duration(
 /// Calculate exponential backoff duration for a given retry attempt.
 ///
 /// Wraps exponential backoff math with a base delay, multiplier, and maximum cap.
-pub fn calculate_exponential_backoff(
-    attempt: u32,
-    base_secs: u64,
-    max_secs: u64,
-) -> Duration {
+pub fn calculate_exponential_backoff(attempt: u32, base_secs: u64, max_secs: u64) -> Duration {
     let multiplier = 2u64.saturating_pow(attempt);
     let backoff_secs = base_secs.saturating_mul(multiplier).min(max_secs);
     Duration::from_secs(backoff_secs)

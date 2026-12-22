@@ -138,7 +138,10 @@ impl CircuitBreaker {
                         self.state = BreakerState::Open;
                         self.opened_at_ms = Some(now_ms);
                         self.consecutive_successes = 0;
-                        warn!("circuit breaker opening after {} failures", self.consecutive_failures);
+                        warn!(
+                            "circuit breaker opening after {} failures",
+                            self.consecutive_failures
+                        );
                     }
                 }
             }
@@ -156,7 +159,10 @@ impl CircuitBreaker {
                     if self.consecutive_successes >= self.config.success_threshold {
                         self.state = BreakerState::Closed;
                         self.consecutive_failures = 0;
-                        info!("circuit breaker closing after {} successes", self.consecutive_successes);
+                        info!(
+                            "circuit breaker closing after {} successes",
+                            self.consecutive_successes
+                        );
                     }
                 } else {
                     self.state = BreakerState::Open;
@@ -281,7 +287,12 @@ impl MultiRegionRouter {
         let breakers: HashMap<String, CircuitBreaker> = health_checker
             .clusters()
             .iter()
-            .map(|c| (c.cluster_id.clone(), CircuitBreaker::new(breaker_config.clone())))
+            .map(|c| {
+                (
+                    c.cluster_id.clone(),
+                    CircuitBreaker::new(breaker_config.clone()),
+                )
+            })
             .collect();
         Self {
             config,
@@ -347,9 +358,7 @@ impl MultiRegionRouter {
 
         if candidates.is_empty() {
             // Determine the specific error.
-            let all_isolated = evaluations
-                .iter()
-                .all(|e| e.status.is_isolated());
+            let all_isolated = evaluations.iter().all(|e| e.status.is_isolated());
             if all_isolated {
                 return Err(RoutingError::AllIsolated);
             }
@@ -483,11 +492,7 @@ impl MultiRegionRouter {
 
     /// Get the current state of a cluster's circuit breaker.
     pub async fn breaker_state(&self, cluster_id: &str) -> Option<BreakerState> {
-        self.breakers
-            .read()
-            .await
-            .get(cluster_id)
-            .map(|b| b.state)
+        self.breakers.read().await.get(cluster_id).map(|b| b.state)
     }
 
     /// Get router statistics.
@@ -693,15 +698,12 @@ mod tests {
     #[tokio::test]
     async fn test_route_to_primary_when_healthy() {
         let clusters = make_clusters();
-        let health_checker =
-            ClusterHealthChecker::new(HealthCheckerConfig::default(), clusters);
+        let health_checker = ClusterHealthChecker::new(HealthCheckerConfig::default(), clusters);
         set_healthy(&health_checker, "primary", 1000, 30).await;
         set_healthy(&health_checker, "secondary", 1000, 50).await;
 
-        let router = MultiRegionRouter::new(
-            MultiRegionRouterConfig::new("primary"),
-            health_checker,
-        );
+        let router =
+            MultiRegionRouter::new(MultiRegionRouterConfig::new("primary"), health_checker);
 
         let decision = router.route().await.unwrap();
         assert_eq!(decision.cluster_id, "primary");
@@ -712,17 +714,14 @@ mod tests {
     #[tokio::test]
     async fn test_failover_when_primary_unsynchronized() {
         let clusters = make_clusters();
-        let health_checker =
-            ClusterHealthChecker::new(HealthCheckerConfig::default(), clusters);
+        let health_checker = ClusterHealthChecker::new(HealthCheckerConfig::default(), clusters);
 
         // Primary is 15 ledgers behind (lag > threshold of 10)
         set_unsynchronized(&health_checker, "primary", 985, 1000).await;
         set_healthy(&health_checker, "secondary", 1000, 50).await;
 
-        let router = MultiRegionRouter::new(
-            MultiRegionRouterConfig::new("primary"),
-            health_checker,
-        );
+        let router =
+            MultiRegionRouter::new(MultiRegionRouterConfig::new("primary"), health_checker);
 
         let decision = router.route().await.unwrap();
         assert_eq!(decision.cluster_id, "secondary");
@@ -805,15 +804,12 @@ mod tests {
     #[tokio::test]
     async fn test_route_when_all_unsynchronized_returns_error() {
         let clusters = make_clusters();
-        let health_checker =
-            ClusterHealthChecker::new(HealthCheckerConfig::default(), clusters);
+        let health_checker = ClusterHealthChecker::new(HealthCheckerConfig::default(), clusters);
         set_unsynchronized(&health_checker, "primary", 900, 1000).await;
         set_unsynchronized(&health_checker, "secondary", 950, 1000).await;
 
-        let router = MultiRegionRouter::new(
-            MultiRegionRouterConfig::new("primary"),
-            health_checker,
-        );
+        let router =
+            MultiRegionRouter::new(MultiRegionRouterConfig::new("primary"), health_checker);
 
         let result = router.route().await;
         assert!(result.is_err());
@@ -823,15 +819,12 @@ mod tests {
     #[tokio::test]
     async fn test_isolate_cluster_via_db_corruption() {
         let clusters = make_clusters();
-        let health_checker =
-            ClusterHealthChecker::new(HealthCheckerConfig::default(), clusters);
+        let health_checker = ClusterHealthChecker::new(HealthCheckerConfig::default(), clusters);
         set_healthy(&health_checker, "primary", 1000, 20).await;
         set_healthy(&health_checker, "secondary", 1000, 50).await;
 
-        let router = MultiRegionRouter::new(
-            MultiRegionRouterConfig::new("primary"),
-            health_checker,
-        );
+        let router =
+            MultiRegionRouter::new(MultiRegionRouterConfig::new("primary"), health_checker);
 
         // Simulate database corruption on primary.
         router.isolate_cluster("primary").await;
@@ -851,15 +844,12 @@ mod tests {
     #[tokio::test]
     async fn test_recover_cluster_re_enables_routing() {
         let clusters = make_clusters();
-        let health_checker =
-            ClusterHealthChecker::new(HealthCheckerConfig::default(), clusters);
+        let health_checker = ClusterHealthChecker::new(HealthCheckerConfig::default(), clusters);
         set_healthy(&health_checker, "primary", 1000, 20).await;
         set_healthy(&health_checker, "secondary", 1000, 50).await;
 
-        let router = MultiRegionRouter::new(
-            MultiRegionRouterConfig::new("primary"),
-            health_checker,
-        );
+        let router =
+            MultiRegionRouter::new(MultiRegionRouterConfig::new("primary"), health_checker);
 
         // Isolate primary.
         router.isolate_cluster("primary").await;
@@ -901,8 +891,7 @@ mod tests {
     #[tokio::test]
     async fn test_record_result_updates_breaker() {
         let clusters = make_clusters();
-        let health_checker =
-            ClusterHealthChecker::new(HealthCheckerConfig::default(), clusters);
+        let health_checker = ClusterHealthChecker::new(HealthCheckerConfig::default(), clusters);
         set_healthy(&health_checker, "primary", 1000, 20).await;
 
         let config = MultiRegionRouterConfig {
@@ -943,8 +932,7 @@ mod tests {
             ClusterEndpoint::new("secondary", "http://secondary:8000", "eu-west-1", 2),
             ClusterEndpoint::new("tertiary", "http://tertiary:8000", "ap-south-1", 3),
         ];
-        let health_checker =
-            ClusterHealthChecker::new(HealthCheckerConfig::default(), clusters);
+        let health_checker = ClusterHealthChecker::new(HealthCheckerConfig::default(), clusters);
         set_healthy(&health_checker, "primary", 1000, 100).await;
         set_healthy(&health_checker, "secondary", 1000, 30).await;
         set_healthy(&health_checker, "tertiary", 1000, 60).await;
@@ -965,8 +953,7 @@ mod tests {
     #[tokio::test]
     async fn test_route_excludes_high_latency_clusters() {
         let clusters = make_clusters();
-        let health_checker =
-            ClusterHealthChecker::new(HealthCheckerConfig::default(), clusters);
+        let health_checker = ClusterHealthChecker::new(HealthCheckerConfig::default(), clusters);
         set_healthy(&health_checker, "primary", 1000, 5000).await;
         set_healthy(&health_checker, "secondary", 1000, 50).await;
 
@@ -985,15 +972,12 @@ mod tests {
     #[tokio::test]
     async fn test_router_stats_track_failovers() {
         let clusters = make_clusters();
-        let health_checker =
-            ClusterHealthChecker::new(HealthCheckerConfig::default(), clusters);
+        let health_checker = ClusterHealthChecker::new(HealthCheckerConfig::default(), clusters);
         set_healthy(&health_checker, "primary", 1000, 20).await;
         set_healthy(&health_checker, "secondary", 1000, 50).await;
 
-        let router = MultiRegionRouter::new(
-            MultiRegionRouterConfig::new("primary"),
-            health_checker,
-        );
+        let router =
+            MultiRegionRouter::new(MultiRegionRouterConfig::new("primary"), health_checker);
 
         // Route 5 times to primary.
         for _ in 0..5 {
@@ -1022,12 +1006,9 @@ mod tests {
 
     #[tokio::test]
     async fn test_no_clusters_returns_error() {
-        let health_checker =
-            ClusterHealthChecker::new(HealthCheckerConfig::default(), vec![]);
-        let router = MultiRegionRouter::new(
-            MultiRegionRouterConfig::new("primary"),
-            health_checker,
-        );
+        let health_checker = ClusterHealthChecker::new(HealthCheckerConfig::default(), vec![]);
+        let router =
+            MultiRegionRouter::new(MultiRegionRouterConfig::new("primary"), health_checker);
         let result = router.route().await;
         assert_eq!(result.unwrap_err(), RoutingError::NoClusters);
     }
@@ -1035,17 +1016,16 @@ mod tests {
     #[tokio::test]
     async fn test_all_isolated_returns_all_isolated_error() {
         let clusters = make_clusters();
-        let health_checker =
-            ClusterHealthChecker::new(HealthCheckerConfig::default(), clusters);
+        let health_checker = ClusterHealthChecker::new(HealthCheckerConfig::default(), clusters);
 
         // Mark both as isolated.
         health_checker.mark_isolated("primary", "corruption").await;
-        health_checker.mark_isolated("secondary", "corruption").await;
+        health_checker
+            .mark_isolated("secondary", "corruption")
+            .await;
 
-        let router = MultiRegionRouter::new(
-            MultiRegionRouterConfig::new("primary"),
-            health_checker,
-        );
+        let router =
+            MultiRegionRouter::new(MultiRegionRouterConfig::new("primary"), health_checker);
 
         let result = router.route().await;
         assert_eq!(result.unwrap_err(), RoutingError::AllIsolated);
@@ -1063,8 +1043,7 @@ mod tests {
                 )
             })
             .collect();
-        let health_checker =
-            ClusterHealthChecker::new(HealthCheckerConfig::default(), clusters);
+        let health_checker = ClusterHealthChecker::new(HealthCheckerConfig::default(), clusters);
 
         for i in 0..10u64 {
             set_healthy(&health_checker, &format!("cluster-{i}"), 1000, i * 10).await;

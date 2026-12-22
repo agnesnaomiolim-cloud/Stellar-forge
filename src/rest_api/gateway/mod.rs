@@ -58,7 +58,7 @@ pub use health::{
 };
 pub use multi_region_router::{
     build_router, BreakerState, CircuitBreakerConfig, MultiRegionRouter, MultiRegionRouterConfig,
-    RoutingDecision, RoutingError, RouterStats,
+    RouterStats, RoutingDecision, RoutingError,
 };
 pub use openapi::{get_default_routes, ApiRoute, OpenApiDocument, OpenApiGenerator};
 pub use plugin::{GatewayPlugin, PluginContext, PluginHook, PluginManager};

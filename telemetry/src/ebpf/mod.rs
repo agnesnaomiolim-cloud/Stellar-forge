@@ -14,6 +14,4 @@
 
 pub mod collector;
 
-pub use collector::{
-    CollectorMode, ConnectionSample, EbpfCollector, PodIdentity, ProbeError,
-};
+pub use collector::{CollectorMode, ConnectionSample, EbpfCollector, PodIdentity, ProbeError};

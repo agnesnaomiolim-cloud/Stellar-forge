@@ -93,10 +93,7 @@ impl WindowState {
     /// Does not mutate state (read-only snapshot).
     pub fn count_in_window(&self, now: Instant) -> usize {
         let cutoff = now - self.window;
-        self.timestamps
-            .iter()
-            .filter(|&&t| t > cutoff)
-            .count()
+        self.timestamps.iter().filter(|&&t| t > cutoff).count()
     }
 
     /// Return the duration until the oldest request in the window expires.

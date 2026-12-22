@@ -215,7 +215,9 @@ impl CaptiveCoreProcess {
         }
         if let Some(pid) = self.pid {
             info!("Sending SIGKILL to process {}", pid);
-            unsafe { libc::kill(pid as i32, libc::SIGKILL); }
+            unsafe {
+                libc::kill(pid as i32, libc::SIGKILL);
+            }
             sleep(Duration::from_millis(500)).await;
             if !self.process_exists(pid).await {
                 self.state = ProcessState::Stopped;
@@ -229,11 +231,15 @@ impl CaptiveCoreProcess {
     pub async fn spawn(&mut self, args: Vec<String>) -> Result<u32> {
         if self.state == ProcessState::Running {
             debug!("Process already running");
-            return self.pid.ok_or_else(|| {
-                Error::Other("Process state is Running but no PID".to_string())
-            });
+            return self
+                .pid
+                .ok_or_else(|| Error::Other("Process state is Running but no PID".to_string()));
         }
-        info!("Spawning Captive Core process: {} {:?}", self.core_binary.display(), args);
+        info!(
+            "Spawning Captive Core process: {} {:?}",
+            self.core_binary.display(),
+            args
+        );
         let mut cmd = Command::new(&self.core_binary);
         cmd.args(&args)
             .stdout(Stdio::piped())
@@ -241,9 +247,9 @@ impl CaptiveCoreProcess {
             .kill_on_drop(false);
         match cmd.spawn() {
             Ok(child) => {
-                let pid = child.id().ok_or_else(|| {
-                    Error::Other("Failed to get child process ID".to_string())
-                })?;
+                let pid = child
+                    .id()
+                    .ok_or_else(|| Error::Other("Failed to get child process ID".to_string()))?;
                 self.pid = Some(pid);
                 self.state = ProcessState::Running;
                 self.state_changed_at = Some(SystemTime::now());

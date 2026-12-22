@@ -316,8 +316,7 @@ impl ClusterHealthChecker {
             .unwrap_or(0);
 
         // Recompute lag and status using the network max.
-        let mut updated: HashMap<String, HealthSnapshot> =
-            HashMap::with_capacity(results.len());
+        let mut updated: HashMap<String, HealthSnapshot> = HashMap::with_capacity(results.len());
         for (id, mut snap) in results {
             snap.network_ledger_sequence = network_max;
             snap.ledger_lag = network_max.saturating_sub(snap.ledger_sequence);
@@ -353,7 +352,10 @@ impl ClusterHealthChecker {
             if snap.status == ClusterHealthStatus::Isolated {
                 snap.status = ClusterHealthStatus::Unknown;
                 snap.checked_at = chrono::Utc::now();
-                debug!("cluster {} marked recovered, will re-evaluate on next refresh", cluster_id);
+                debug!(
+                    "cluster {} marked recovered, will re-evaluate on next refresh",
+                    cluster_id
+                );
             }
         }
     }
@@ -403,11 +405,7 @@ async fn probe_cluster(
 
     let mut snap = HealthSnapshot::new(cluster.cluster_id.clone(), cluster.endpoint.clone());
 
-    let result = client
-        .post(&cluster.endpoint)
-        .json(&body)
-        .send()
-        .await;
+    let result = client.post(&cluster.endpoint).json(&body).send().await;
 
     match result {
         Ok(resp) => {
@@ -454,7 +452,10 @@ async fn probe_cluster(
                     }
                 }
                 Err(e) => {
-                    debug!("failed to parse health response from {}: {e}", cluster.cluster_id);
+                    debug!(
+                        "failed to parse health response from {}: {e}",
+                        cluster.cluster_id
+                    );
                 }
             }
         }
@@ -646,10 +647,7 @@ mod tests {
             checked_at: chrono::Utc::now(),
         };
         // Lag exactly at threshold is still healthy (<= not <)
-        assert_eq!(
-            compute_status(&snap, &config),
-            ClusterHealthStatus::Healthy
-        );
+        assert_eq!(compute_status(&snap, &config), ClusterHealthStatus::Healthy);
     }
 
     #[tokio::test]
@@ -762,7 +760,14 @@ mod tests {
     async fn test_evaluate_completes_under_2ms_budget() {
         // 20 clusters — should still be fast
         let clusters: Vec<ClusterEndpoint> = (0..20)
-            .map(|i| ClusterEndpoint::new(format!("cluster-{i}"), format!("http://c{i}:8000"), "region", 1))
+            .map(|i| {
+                ClusterEndpoint::new(
+                    format!("cluster-{i}"),
+                    format!("http://c{i}:8000"),
+                    "region",
+                    1,
+                )
+            })
             .collect();
         let checker = ClusterHealthChecker::new(HealthCheckerConfig::default(), clusters);
 

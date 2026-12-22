@@ -113,9 +113,7 @@ pub enum GcError {
     /// The per-run deletion cap was reached before all eligible PVCs were removed.
     ///
     /// This is **not** fatal; the next scheduled run will continue.
-    #[error(
-        "GC deletion cap ({cap}) reached; {remaining} eligible PVCs deferred to next run"
-    )]
+    #[error("GC deletion cap ({cap}) reached; {remaining} eligible PVCs deferred to next run")]
     DeletionCapReached { cap: usize, remaining: usize },
 }
 
@@ -180,9 +178,7 @@ impl GarbageCollector {
                 .metadata
                 .namespace
                 .as_deref()
-                .unwrap_or_else(|| {
-                    self.config.namespace.as_deref().unwrap_or("default")
-                });
+                .unwrap_or_else(|| self.config.namespace.as_deref().unwrap_or("default"));
 
             if self.config.dry_run {
                 info!(
@@ -227,18 +223,15 @@ impl GarbageCollector {
     async fn list_eligible_pvcs(&self) -> Result<Vec<PersistentVolumeClaim>, GcError> {
         // The Kubernetes label/field selector API does not support filtering on
         // arbitrary annotation values, so we list by label and filter in-process.
-        let list_params = ListParams::default()
-            .labels(&format!("{GC_REQUESTED_ANNOTATION}=true"));
+        let list_params = ListParams::default().labels(&format!("{GC_REQUESTED_ANNOTATION}=true"));
 
         let pvc_list = match &self.config.namespace {
             Some(ns) => {
-                let api: Api<PersistentVolumeClaim> =
-                    Api::namespaced(self.client.clone(), ns);
+                let api: Api<PersistentVolumeClaim> = Api::namespaced(self.client.clone(), ns);
                 api.list(&list_params).await?
             }
             None => {
-                let api: Api<PersistentVolumeClaim> =
-                    Api::all(self.client.clone());
+                let api: Api<PersistentVolumeClaim> = Api::all(self.client.clone());
                 api.list(&list_params).await?
             }
         };
@@ -273,8 +266,7 @@ impl GarbageCollector {
 
     /// Deletes a single PVC by name in the given namespace.
     async fn delete_pvc(&self, namespace: &str, name: &str) -> Result<(), GcError> {
-        let api: Api<PersistentVolumeClaim> =
-            Api::namespaced(self.client.clone(), namespace);
+        let api: Api<PersistentVolumeClaim> = Api::namespaced(self.client.clone(), namespace);
         api.delete(name, &DeleteParams::foreground()).await?;
         Ok(())
     }
@@ -330,10 +322,16 @@ mod tests {
 
     #[test]
     fn deletion_cap_error_includes_cap_and_remaining() {
-        let err = GcError::DeletionCapReached { cap: 20, remaining: 7 };
+        let err = GcError::DeletionCapReached {
+            cap: 20,
+            remaining: 7,
+        };
         let msg = err.to_string();
         assert!(msg.contains("20"), "error message must include the cap");
-        assert!(msg.contains("7"), "error message must include remaining count");
+        assert!(
+            msg.contains("7"),
+            "error message must include remaining count"
+        );
     }
 
     // ── Annotation constants ──────────────────────────────────────────────────

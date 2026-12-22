@@ -378,8 +378,7 @@ impl MultiRegionRouter {
     /// Strategy: pick the lowest-latency synced (not desynced) cluster.
     /// Desynced clusters are excluded to prevent serving stale data.
     fn select_for_read(&self, snapshot: &HealthSnapshot) -> RoutingDecision {
-        let candidates: Vec<&ClusterHealthEntry> =
-            snapshot.read_capable_clusters();
+        let candidates: Vec<&ClusterHealthEntry> = snapshot.read_capable_clusters();
 
         if let Some(best) = candidates.first() {
             return RoutingDecision {
@@ -432,10 +431,7 @@ impl MultiRegionRouter {
     ///
     /// This is a convenience method that combines routing + forwarding.
     /// Returns the raw response bytes from the upstream.
-    pub async fn forward(
-        &self,
-        body: &[u8],
-    ) -> Result<reqwest::Response, ForwardError> {
+    pub async fn forward(&self, body: &[u8]) -> Result<reqwest::Response, ForwardError> {
         let decision = self.route(body).await;
         if decision.reason == RouteReason::NoClusterAvailable {
             return Err(ForwardError::NoCluster(NoClusterError {
@@ -573,9 +569,7 @@ impl AtomicRouterMetrics {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::gateway::health::{
-        CircuitBreakerConfig, ClusterHealthConfig, ClusterHealthMonitor,
-    };
+    use crate::gateway::health::{CircuitBreakerConfig, ClusterHealthConfig, ClusterHealthMonitor};
     use std::time::Duration;
 
     fn build_monitor_with_clusters(
@@ -613,12 +607,7 @@ mod tests {
                 .update_cluster_health("primary", true, primary_ledger, primary_latency_us)
                 .await;
             monitor
-                .update_cluster_health(
-                    "secondary",
-                    true,
-                    secondary_ledger,
-                    secondary_latency_us,
-                )
+                .update_cluster_health("secondary", true, secondary_ledger, secondary_latency_us)
                 .await;
         });
 
@@ -659,10 +648,22 @@ mod tests {
 
     #[test]
     fn rpc_method_kind_classifies_correctly() {
-        assert_eq!(RpcMethodKind::from_method("sendTransaction"), RpcMethodKind::Write);
-        assert_eq!(RpcMethodKind::from_method("getLatestLedger"), RpcMethodKind::Read);
-        assert_eq!(RpcMethodKind::from_method("simulateTransaction"), RpcMethodKind::Read);
-        assert_eq!(RpcMethodKind::from_method("unknownMethod"), RpcMethodKind::Unknown);
+        assert_eq!(
+            RpcMethodKind::from_method("sendTransaction"),
+            RpcMethodKind::Write
+        );
+        assert_eq!(
+            RpcMethodKind::from_method("getLatestLedger"),
+            RpcMethodKind::Read
+        );
+        assert_eq!(
+            RpcMethodKind::from_method("simulateTransaction"),
+            RpcMethodKind::Read
+        );
+        assert_eq!(
+            RpcMethodKind::from_method("unknownMethod"),
+            RpcMethodKind::Unknown
+        );
     }
 
     #[test]
@@ -775,7 +776,9 @@ mod tests {
         );
 
         // Make the cluster degraded via high latency.
-        monitor.update_cluster_health("slow", true, 100, 600_000).await;
+        monitor
+            .update_cluster_health("slow", true, 100, 600_000)
+            .await;
 
         let router = MultiRegionRouter::new(
             monitor,
@@ -812,12 +815,7 @@ mod tests {
         rt.block_on(async {
             for i in 0..5u64 {
                 monitor
-                    .update_cluster_health(
-                        &format!("cluster-{i}"),
-                        true,
-                        100 + i,
-                        (i + 1) * 1_000,
-                    )
+                    .update_cluster_health(&format!("cluster-{i}"), true, 100 + i, (i + 1) * 1_000)
                     .await;
             }
         });
@@ -879,8 +877,12 @@ mod tests {
         // Primary breaker open.
         monitor.record_probe_failure("primary").await;
         // Secondary-A at ledger 105, Secondary-B at ledger 110.
-        monitor.update_cluster_health("secondary-a", true, 105, 10_000).await;
-        monitor.update_cluster_health("secondary-b", true, 110, 8_000).await;
+        monitor
+            .update_cluster_health("secondary-a", true, 105, 10_000)
+            .await;
+        monitor
+            .update_cluster_health("secondary-b", true, 110, 8_000)
+            .await;
 
         let router = MultiRegionRouter::new(monitor, RouterConfig::default());
 

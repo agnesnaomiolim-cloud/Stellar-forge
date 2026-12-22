@@ -135,12 +135,20 @@ pub struct PolicyOutput {
 impl PolicyOutput {
     /// Convenience: allow with no message.
     pub fn allow() -> Self {
-        Self { allowed: true, reason: None, warnings: vec![] }
+        Self {
+            allowed: true,
+            reason: None,
+            warnings: vec![],
+        }
     }
 
     /// Convenience: deny with a human-readable reason.
     pub fn deny(reason: impl Into<String>) -> Self {
-        Self { allowed: false, reason: Some(reason.into()), warnings: vec![] }
+        Self {
+            allowed: false,
+            reason: Some(reason.into()),
+            warnings: vec![],
+        }
     }
 }
 
@@ -229,7 +237,9 @@ impl WasmRunner {
         config.parallel_compilation(true);
 
         let engine = Engine::new(&config).context("Failed to create Wasmtime engine")?;
-        Ok(Self { engine: Arc::new(engine) })
+        Ok(Self {
+            engine: Arc::new(engine),
+        })
     }
 
     /// Compile WASM bytes into a [`CompiledPlugin`] ready for instantiation.
@@ -251,8 +261,8 @@ impl WasmRunner {
     ) -> anyhow::Result<CompiledPlugin> {
         let name = name.into();
         tracing::Span::current().record("plugin", name.as_str());
-        let module =
-            Module::from_binary(&self.engine, wasm_bytes).context("Failed to compile WASM module")?;
+        let module = Module::from_binary(&self.engine, wasm_bytes)
+            .context("Failed to compile WASM module")?;
 
         info!(%name, "compiled WASM plugin ({} bytes)", wasm_bytes.len());
 
@@ -339,9 +349,13 @@ impl WasmRunner {
         {
             let buf = Arc::clone(&input_buf);
             linker
-                .func_wrap("env", "get_input_len", move |_caller: wasmtime::Caller<'_, HostState>| -> i32 {
-                    buf.lock().map(|b| b.len() as i32).unwrap_or(-1)
-                })
+                .func_wrap(
+                    "env",
+                    "get_input_len",
+                    move |_caller: wasmtime::Caller<'_, HostState>| -> i32 {
+                        buf.lock().map(|b| b.len() as i32).unwrap_or(-1)
+                    },
+                )
                 .map_err(|e| WasmRunnerError::Compile(e))?;
         }
 
@@ -357,7 +371,9 @@ impl WasmRunner {
                             Ok(b) => b.clone(),
                             Err(_) => return -1,
                         };
-                        let Ok(len) = usize::try_from(len) else { return -1 };
+                        let Ok(len) = usize::try_from(len) else {
+                            return -1;
+                        };
                         let to_copy = len.min(src.len());
                         if to_copy == 0 {
                             return 0;
@@ -367,8 +383,12 @@ impl WasmRunner {
                             _ => return -1,
                         };
                         let mem_data = mem.data_mut(&mut caller);
-                        let Ok(start) = usize::try_from(ptr) else { return -1 };
-                        let Some(end) = start.checked_add(to_copy) else { return -1 };
+                        let Ok(start) = usize::try_from(ptr) else {
+                            return -1;
+                        };
+                        let Some(end) = start.checked_add(to_copy) else {
+                            return -1;
+                        };
                         if end > mem_data.len() {
                             return -1;
                         }
@@ -392,8 +412,13 @@ impl WasmRunner {
                             _ => return -1,
                         };
                         let mem_data = mem.data(&caller);
-                        let (Ok(start), Ok(len)) = (usize::try_from(ptr), usize::try_from(len)) else { return -1 };
-                        let Some(end) = start.checked_add(len) else { return -1 };
+                        let (Ok(start), Ok(len)) = (usize::try_from(ptr), usize::try_from(len))
+                        else {
+                            return -1;
+                        };
+                        let Some(end) = start.checked_add(len) else {
+                            return -1;
+                        };
                         if end > mem_data.len() {
                             return -1;
                         }
@@ -423,9 +448,16 @@ impl WasmRunner {
                             _ => return,
                         };
                         let mem_data = mem.data(&caller);
-                        let (Ok(start), Ok(len)) = (usize::try_from(ptr), usize::try_from(len)) else { return };
-                        let Some(end) = start.checked_add(len) else { return };
-                        let Some(bytes) = mem_data.get(start..end) else { return };
+                        let (Ok(start), Ok(len)) = (usize::try_from(ptr), usize::try_from(len))
+                        else {
+                            return;
+                        };
+                        let Some(end) = start.checked_add(len) else {
+                            return;
+                        };
+                        let Some(bytes) = mem_data.get(start..end) else {
+                            return;
+                        };
                         if let Ok(msg) = std::str::from_utf8(bytes) {
                             debug!(plugin = %plugin_name, wasm = msg, "wasm_plugin log");
                         }
@@ -455,13 +487,16 @@ impl WasmRunner {
         // ── 6. Check wall-clock deadline ──────────────────────────────────────
         if Instant::now() > deadline {
             warn!(plugin = %plugin.name, "WASM plugin returned after deadline");
-            return Err(WasmRunnerError::Timeout { timeout: WEBHOOK_TIMEOUT });
+            return Err(WasmRunnerError::Timeout {
+                timeout: WEBHOOK_TIMEOUT,
+            });
         }
 
         // ── 7. Parse the output written by the guest ──────────────────────────
-        let raw_output = output_buf.lock().map_err(|_| {
-            WasmRunnerError::BadOutput("output buffer lock poisoned".into())
-        })?.clone();
+        let raw_output = output_buf
+            .lock()
+            .map_err(|_| WasmRunnerError::BadOutput("output buffer lock poisoned".into()))?
+            .clone();
 
         if raw_output.is_empty() {
             // Plugin returned a non-zero i32 without calling write_output — treat
@@ -586,7 +621,11 @@ mod tests {
         let plugin = runner.compile("allow-plugin", &wasm, false).unwrap();
         let deadline = Instant::now() + WEBHOOK_TIMEOUT;
         let result = runner.run_plugin(&plugin, &make_input(), deadline).unwrap();
-        assert!(result.allowed, "expected allow, got deny: {:?}", result.reason);
+        assert!(
+            result.allowed,
+            "expected allow, got deny: {:?}",
+            result.reason
+        );
     }
 
     #[test]
@@ -623,7 +662,9 @@ mod tests {
         .unwrap();
         let plugin = runner.compile("no-export", &wasm, false).unwrap();
         let deadline = Instant::now() + WEBHOOK_TIMEOUT;
-        let err = runner.run_plugin(&plugin, &make_input(), deadline).unwrap_err();
+        let err = runner
+            .run_plugin(&plugin, &make_input(), deadline)
+            .unwrap_err();
         assert!(
             matches!(err, WasmRunnerError::MissingExport),
             "unexpected error: {err}"

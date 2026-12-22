@@ -214,8 +214,8 @@ async fn proxy_handler(State(state): State<ProxyState>, body: Bytes) -> Response
 
     match upstream_result {
         Ok(resp) => {
-            let status = StatusCode::from_u16(resp.status().as_u16())
-                .unwrap_or(StatusCode::BAD_GATEWAY);
+            let status =
+                StatusCode::from_u16(resp.status().as_u16()).unwrap_or(StatusCode::BAD_GATEWAY);
             let resp_headers = resp.headers().clone();
             let resp_body = match resp.bytes().await {
                 Ok(b) => b,
@@ -539,8 +539,7 @@ mod tests {
 
     #[test]
     fn parse_cluster_spec_trims_whitespace() {
-        let (name, endpoint) =
-            parse_cluster_spec("  primary  =  http://rpc:8000  ").unwrap();
+        let (name, endpoint) = parse_cluster_spec("  primary  =  http://rpc:8000  ").unwrap();
         assert_eq!(name, "primary");
         assert_eq!(endpoint, "http://rpc:8000");
     }

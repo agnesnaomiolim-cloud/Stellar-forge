@@ -11,8 +11,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 use criterion::{black_box, criterion_group, criterion_main, Criterion};
-use stellar_telemetry::ebpf::collector::{simulate_loss_workload, CollectorMode, EbpfCollector};
 use std::net::{IpAddr, Ipv4Addr};
+use stellar_telemetry::ebpf::collector::{simulate_loss_workload, CollectorMode, EbpfCollector};
 
 fn bench_ingest_50k(c: &mut Criterion) {
     c.bench_function("ebpf_ingest_50k_samples", |b| {

@@ -69,9 +69,7 @@ impl FailOpenCache {
     where
         F: FnOnce() -> Vec<u8>,
     {
-        let cached = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            self.cache.get(key)
-        }));
+        let cached = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.cache.get(key)));
 
         if let Ok(Some(value)) = cached {
             return value;

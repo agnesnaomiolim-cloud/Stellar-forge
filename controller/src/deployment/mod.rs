@@ -20,4 +20,4 @@
 
 pub mod optimizer;
 
-pub use optimizer::{OptimizerConfig, OptimizationResult, WasmOptimizer};
+pub use optimizer::{OptimizationResult, OptimizerConfig, WasmOptimizer};

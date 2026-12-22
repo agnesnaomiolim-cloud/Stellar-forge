@@ -249,7 +249,10 @@ pub struct StabilisationWindow {
 
 impl StabilisationWindow {
     pub fn new(window: Duration) -> Self {
-        Self { scale_down_since: None, window }
+        Self {
+            scale_down_since: None,
+            window,
+        }
     }
 
     /// Decide the final replica count to apply, enforcing the stabilisation
@@ -519,11 +522,7 @@ impl<K: KubeClient> AutoscalerController<K> {
         let (applied_replicas, patched) = match scale_action {
             Some(target) if target != current_replicas => {
                 self.client
-                    .patch_replicas(
-                        &self.config.namespace,
-                        &self.config.deployment_name,
-                        target,
-                    )
+                    .patch_replicas(&self.config.namespace, &self.config.deployment_name, target)
                     .await?;
                 info!(
                     current_replicas,
@@ -568,31 +567,29 @@ impl<K: KubeClient> AutoscalerController<K> {
             );
 
             match fetch_text(&url).await {
-                Ok(body) => {
-                    match QueueMetrics::parse_pending_from_text(&body) {
-                        Some(pending) => {
-                            debug!(
-                                pod = %pod_name,
-                                pending_requests = pending,
-                                "scraped queue depth"
-                            );
-                            metrics.total_pending += pending;
-                            metrics.snapshots.push(PodQueueSnapshot {
-                                pod_name: pod_name.clone(),
-                                pending_requests: pending,
-                            });
-                        }
-                        None => {
-                            warn!(
-                                pod = %pod_name,
-                                url = %url,
-                                "metric '{}' absent in scrape; counting as 0",
-                                PENDING_REQUESTS_METRIC
-                            );
-                            metrics.scrape_failures += 1;
-                        }
+                Ok(body) => match QueueMetrics::parse_pending_from_text(&body) {
+                    Some(pending) => {
+                        debug!(
+                            pod = %pod_name,
+                            pending_requests = pending,
+                            "scraped queue depth"
+                        );
+                        metrics.total_pending += pending;
+                        metrics.snapshots.push(PodQueueSnapshot {
+                            pod_name: pod_name.clone(),
+                            pending_requests: pending,
+                        });
                     }
-                }
+                    None => {
+                        warn!(
+                            pod = %pod_name,
+                            url = %url,
+                            "metric '{}' absent in scrape; counting as 0",
+                            PENDING_REQUESTS_METRIC
+                        );
+                        metrics.scrape_failures += 1;
+                    }
+                },
                 Err(e) => {
                     warn!(pod = %pod_name, url = %url, error = %e, "pod metric scrape failed");
                     metrics.scrape_failures += 1;
@@ -787,7 +784,7 @@ mod tests {
         let mut w = StabilisationWindow::new(Duration::from_secs(300));
         let t = Instant::now();
         w.apply(2, 5, t); // start the timer
-        // 300 seconds later the window has elapsed
+                          // 300 seconds later the window has elapsed
         assert_eq!(w.apply(2, 5, t + Duration::from_secs(300)), Some(2));
     }
 
@@ -797,7 +794,7 @@ mod tests {
         let t = Instant::now();
         w.apply(2, 5, t); // start scale-down timer
         w.apply(6, 5, t + Duration::from_secs(100)); // spike: scale up, resets timer
-        // The new down-trend starts at t+350, not at the preceding scale-up.
+                                                     // The new down-trend starts at t+350, not at the preceding scale-up.
         assert_eq!(w.apply(2, 6, t + Duration::from_secs(350)), None);
         assert_eq!(w.apply(2, 6, t + Duration::from_secs(400)), None);
         assert_eq!(w.apply(2, 6, t + Duration::from_secs(649)), None);
@@ -808,19 +805,28 @@ mod tests {
 
     #[test]
     fn hpa_clamp_within_range_is_noop() {
-        let bounds = HpaBounds { min_replicas: 2, max_replicas: 10 };
+        let bounds = HpaBounds {
+            min_replicas: 2,
+            max_replicas: 10,
+        };
         assert_eq!(bounds.clamp_with_warning(5, "soroban-rpc"), 5);
     }
 
     #[test]
     fn hpa_clamp_below_min() {
-        let bounds = HpaBounds { min_replicas: 3, max_replicas: 10 };
+        let bounds = HpaBounds {
+            min_replicas: 3,
+            max_replicas: 10,
+        };
         assert_eq!(bounds.clamp_with_warning(1, "soroban-rpc"), 3);
     }
 
     #[test]
     fn hpa_clamp_above_max() {
-        let bounds = HpaBounds { min_replicas: 2, max_replicas: 8 };
+        let bounds = HpaBounds {
+            min_replicas: 2,
+            max_replicas: 8,
+        };
         assert_eq!(bounds.clamp_with_warning(15, "soroban-rpc"), 8);
     }
 
@@ -866,8 +872,10 @@ mod tests {
         }
 
         fn set_hpa(&self, min: u32, max: u32) {
-            *self.hpa.lock().unwrap() =
-                Some(HpaBounds { min_replicas: min, max_replicas: max });
+            *self.hpa.lock().unwrap() = Some(HpaBounds {
+                min_replicas: min,
+                max_replicas: max,
+            });
         }
 
         fn patches(&self) -> Vec<(u32, u32)> {
@@ -1006,10 +1014,7 @@ mod tests {
         assert_eq!(window.apply(2, 10, t0), None); // window just started
         assert_eq!(window.apply(2, 10, t0 + Duration::from_secs(150)), None);
         assert_eq!(window.apply(2, 10, t0 + Duration::from_secs(299)), None);
-        assert_eq!(
-            window.apply(2, 10, t0 + Duration::from_secs(300)),
-            Some(2)
-        );
+        assert_eq!(window.apply(2, 10, t0 + Duration::from_secs(300)), Some(2));
     }
 
     // ── HPA co-existence integration ────────────────────────────────────────
@@ -1017,7 +1022,10 @@ mod tests {
     #[test]
     fn hpa_clamps_desired_inside_hpa_range() {
         // Autoscaler wants 15 replicas but HPA only allows up to 12.
-        let bounds = HpaBounds { min_replicas: 2, max_replicas: 12 };
+        let bounds = HpaBounds {
+            min_replicas: 2,
+            max_replicas: 12,
+        };
         let clamped = bounds.clamp_with_warning(15, "soroban-rpc");
         assert_eq!(clamped, 12);
 

@@ -918,29 +918,68 @@ VALIDATORS=["VALIDATOR1", "VALIDATOR2"]"#
     #[test]
     fn test_calculate_exponential_backoff_progression() {
         // Base delay 10s, max 300s
-        assert_eq!(calculate_exponential_backoff(0, 10, 300), Duration::from_secs(10));
-        assert_eq!(calculate_exponential_backoff(1, 10, 300), Duration::from_secs(20));
-        assert_eq!(calculate_exponential_backoff(2, 10, 300), Duration::from_secs(40));
-        assert_eq!(calculate_exponential_backoff(3, 10, 300), Duration::from_secs(80));
-        assert_eq!(calculate_exponential_backoff(4, 10, 300), Duration::from_secs(160));
-        assert_eq!(calculate_exponential_backoff(5, 10, 300), Duration::from_secs(300)); // capped
+        assert_eq!(
+            calculate_exponential_backoff(0, 10, 300),
+            Duration::from_secs(10)
+        );
+        assert_eq!(
+            calculate_exponential_backoff(1, 10, 300),
+            Duration::from_secs(20)
+        );
+        assert_eq!(
+            calculate_exponential_backoff(2, 10, 300),
+            Duration::from_secs(40)
+        );
+        assert_eq!(
+            calculate_exponential_backoff(3, 10, 300),
+            Duration::from_secs(80)
+        );
+        assert_eq!(
+            calculate_exponential_backoff(4, 10, 300),
+            Duration::from_secs(160)
+        );
+        assert_eq!(
+            calculate_exponential_backoff(5, 10, 300),
+            Duration::from_secs(300)
+        ); // capped
     }
 
     #[test]
     fn test_calculate_exponential_backoff_max_capping() {
         // Any attempt past threshold should be clamped to max_secs
-        assert_eq!(calculate_exponential_backoff(5, 15, 100), Duration::from_secs(100));
-        assert_eq!(calculate_exponential_backoff(10, 15, 100), Duration::from_secs(100));
-        assert_eq!(calculate_exponential_backoff(30, 15, 100), Duration::from_secs(100));
+        assert_eq!(
+            calculate_exponential_backoff(5, 15, 100),
+            Duration::from_secs(100)
+        );
+        assert_eq!(
+            calculate_exponential_backoff(10, 15, 100),
+            Duration::from_secs(100)
+        );
+        assert_eq!(
+            calculate_exponential_backoff(30, 15, 100),
+            Duration::from_secs(100)
+        );
     }
 
     #[test]
     fn test_calculate_exponential_backoff_overflow_safety() {
         // High attempt values should not panic or overflow
-        assert_eq!(calculate_exponential_backoff(63, 10, 500), Duration::from_secs(500));
-        assert_eq!(calculate_exponential_backoff(64, 10, 500), Duration::from_secs(500));
-        assert_eq!(calculate_exponential_backoff(u32::MAX, 10, 500), Duration::from_secs(500));
-        assert_eq!(calculate_exponential_backoff(10, u64::MAX, 500), Duration::from_secs(500));
+        assert_eq!(
+            calculate_exponential_backoff(63, 10, 500),
+            Duration::from_secs(500)
+        );
+        assert_eq!(
+            calculate_exponential_backoff(64, 10, 500),
+            Duration::from_secs(500)
+        );
+        assert_eq!(
+            calculate_exponential_backoff(u32::MAX, 10, 500),
+            Duration::from_secs(500)
+        );
+        assert_eq!(
+            calculate_exponential_backoff(10, u64::MAX, 500),
+            Duration::from_secs(500)
+        );
     }
 
     #[test]

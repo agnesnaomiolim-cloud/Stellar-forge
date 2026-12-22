@@ -93,7 +93,9 @@ impl CaptiveCoreSupervisor {
     }
 
     pub fn uptime(&self) -> Duration {
-        self.started_at.map(|t| t.elapsed()).unwrap_or(Duration::ZERO)
+        self.started_at
+            .map(|t| t.elapsed())
+            .unwrap_or(Duration::ZERO)
     }
 
     pub fn pid(&self) -> Option<u32> {
@@ -179,14 +181,18 @@ impl CaptiveCoreSupervisor {
             return Ok(());
         };
         if let Some(pid) = child.id() {
-            unsafe { libc::kill(pid as i32, libc::SIGTERM); }
+            unsafe {
+                libc::kill(pid as i32, libc::SIGTERM);
+            }
         }
         if timeout(self.config.term_grace, child.wait()).await.is_err() {
             let _ = child.kill().await;
             let _ = child.wait().await;
         }
         if let Some(pid) = self.child.as_ref().and_then(|c| c.id()) {
-            unsafe { libc::kill(pid as i32, libc::SIGKILL); }
+            unsafe {
+                libc::kill(pid as i32, libc::SIGKILL);
+            }
         }
         self.child = None;
         Ok(())

@@ -66,7 +66,9 @@ pub mod wasm_mutator;
 pub mod wasm_runner;
 
 pub use admission::{
-    AdmissionServer, AdmissionServerState, RegisterPluginRequest, PluginInfo, PluginListResponse,
+    AdmissionServer, AdmissionServerState, PluginInfo, PluginListResponse, RegisterPluginRequest,
 };
 pub use wasm_mutator::{wasm_mutate_handler, WasmMutatorState};
-pub use wasm_runner::{CompiledPlugin, PolicyInput, PolicyOutput, WasmRunner, WasmRunnerError, WEBHOOK_TIMEOUT};
+pub use wasm_runner::{
+    CompiledPlugin, PolicyInput, PolicyOutput, WasmRunner, WasmRunnerError, WEBHOOK_TIMEOUT,
+};

@@ -10,7 +10,7 @@
 // WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 // See the License for the specific language governing permissions and
 // limitations under the License.
-use super::graph::{TopologyGraph, Node};
+use super::graph::{Node, TopologyGraph};
 use std::collections::HashSet;
 
 #[derive(Debug, PartialEq)]
@@ -22,7 +22,7 @@ pub enum TopologyStatus {
 
 pub fn analyze_quorum_intersection(graph: &TopologyGraph) -> TopologyStatus {
     let mut missing_deps = HashSet::new();
-    
+
     // Pass 1: find missing dependencies
     for node in graph.nodes.values() {
         for validator in &node.validators {
@@ -31,7 +31,7 @@ pub fn analyze_quorum_intersection(graph: &TopologyGraph) -> TopologyStatus {
             }
         }
     }
-    
+
     if !missing_deps.is_empty() {
         let mut missing: Vec<String> = missing_deps.into_iter().collect();
         missing.sort(); // Predictable order for tests
@@ -39,7 +39,7 @@ pub fn analyze_quorum_intersection(graph: &TopologyGraph) -> TopologyStatus {
     }
 
     // Pass 2: find split brain risk
-    // A heuristic for split brain: threshold <= nodes/2 means that 
+    // A heuristic for split brain: threshold <= nodes/2 means that
     // two disjoint sub-quorums can both reach agreement independently.
     for node in graph.nodes.values() {
         if !node.validators.is_empty() && node.quorum_threshold <= node.validators.len() / 2 {
@@ -57,10 +57,16 @@ pub fn emit_k8s_status_condition(node_id: &str, status: &TopologyStatus) {
             println!("Condition: Node {} QuorumIntersection=Healthy", node_id);
         }
         TopologyStatus::MissingDependencies(m) => {
-            println!("Condition: Node {} QuorumIntersection=Degraded (Missing: {:?})", node_id, m);
+            println!(
+                "Condition: Node {} QuorumIntersection=Degraded (Missing: {:?})",
+                node_id, m
+            );
         }
         TopologyStatus::SplitBrainRisk => {
-            println!("Condition: Node {} QuorumIntersection=Critical (Split-Brain Risk)", node_id);
+            println!(
+                "Condition: Node {} QuorumIntersection=Critical (Split-Brain Risk)",
+                node_id
+            );
         }
     }
 }
@@ -72,9 +78,21 @@ mod tests {
     #[test]
     fn test_healthy_topology() {
         let mut graph = TopologyGraph::new();
-        graph.add_node(Node { id: "node1".into(), quorum_threshold: 2, validators: vec!["node2".into(), "node3".into()] });
-        graph.add_node(Node { id: "node2".into(), quorum_threshold: 2, validators: vec!["node1".into(), "node3".into()] });
-        graph.add_node(Node { id: "node3".into(), quorum_threshold: 2, validators: vec!["node1".into(), "node2".into()] });
+        graph.add_node(Node {
+            id: "node1".into(),
+            quorum_threshold: 2,
+            validators: vec!["node2".into(), "node3".into()],
+        });
+        graph.add_node(Node {
+            id: "node2".into(),
+            quorum_threshold: 2,
+            validators: vec!["node1".into(), "node3".into()],
+        });
+        graph.add_node(Node {
+            id: "node3".into(),
+            quorum_threshold: 2,
+            validators: vec!["node1".into(), "node2".into()],
+        });
 
         assert_eq!(analyze_quorum_intersection(&graph), TopologyStatus::Healthy);
     }
@@ -82,21 +100,47 @@ mod tests {
     #[test]
     fn test_missing_dependencies() {
         let mut graph = TopologyGraph::new();
-        graph.add_node(Node { id: "node1".into(), quorum_threshold: 2, validators: vec!["node2".into(), "node_unknown".into()] });
-        graph.add_node(Node { id: "node2".into(), quorum_threshold: 2, validators: vec!["node1".into(), "node_unknown".into()] });
+        graph.add_node(Node {
+            id: "node1".into(),
+            quorum_threshold: 2,
+            validators: vec!["node2".into(), "node_unknown".into()],
+        });
+        graph.add_node(Node {
+            id: "node2".into(),
+            quorum_threshold: 2,
+            validators: vec!["node1".into(), "node_unknown".into()],
+        });
 
         let status = analyze_quorum_intersection(&graph);
-        assert_eq!(status, TopologyStatus::MissingDependencies(vec!["node_unknown".into()]));
+        assert_eq!(
+            status,
+            TopologyStatus::MissingDependencies(vec!["node_unknown".into()])
+        );
     }
 
     #[test]
     fn test_split_brain_risk() {
         let mut graph = TopologyGraph::new();
         // A threshold of 1 out of 2 validators is a split-brain risk (both can agree independently on different values)
-        graph.add_node(Node { id: "node1".into(), quorum_threshold: 1, validators: vec!["node2".into(), "node3".into()] });
-        graph.add_node(Node { id: "node2".into(), quorum_threshold: 2, validators: vec!["node1".into(), "node3".into()] });
-        graph.add_node(Node { id: "node3".into(), quorum_threshold: 2, validators: vec!["node1".into(), "node2".into()] });
+        graph.add_node(Node {
+            id: "node1".into(),
+            quorum_threshold: 1,
+            validators: vec!["node2".into(), "node3".into()],
+        });
+        graph.add_node(Node {
+            id: "node2".into(),
+            quorum_threshold: 2,
+            validators: vec!["node1".into(), "node3".into()],
+        });
+        graph.add_node(Node {
+            id: "node3".into(),
+            quorum_threshold: 2,
+            validators: vec!["node1".into(), "node2".into()],
+        });
 
-        assert_eq!(analyze_quorum_intersection(&graph), TopologyStatus::SplitBrainRisk);
+        assert_eq!(
+            analyze_quorum_intersection(&graph),
+            TopologyStatus::SplitBrainRisk
+        );
     }
 }

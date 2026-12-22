@@ -18,11 +18,11 @@
 //! operator keeps serving standard Prometheus metrics. Probe load failures
 //! never abort the process.
 
+use crate::metrics::NetworkTelemetryMetrics;
 use std::collections::HashMap;
 use std::net::IpAddr;
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, RwLock};
-use crate::metrics::NetworkTelemetryMetrics;
 
 /// Kubernetes identity for a mapped pod IP.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -108,9 +108,7 @@ impl EbpfCollector {
     /// Attempt Aya-rs attach. This environment typically lacks CAP_BPF.
     fn attach_aya() -> Result<(), ProbeError> {
         if std::env::var("STELLAR_FORCE_EBPF_FAIL").as_deref() == Ok("1") {
-            return Err(ProbeError::Privileges(
-                "STELLAR_FORCE_EBPF_FAIL=1".into(),
-            ));
+            return Err(ProbeError::Privileges("STELLAR_FORCE_EBPF_FAIL=1".into()));
         }
         if std::env::var("STELLAR_SIMULATE_EBPF").as_deref() == Ok("1") {
             return Ok(());
@@ -134,7 +132,10 @@ impl EbpfCollector {
     }
 
     pub fn upsert_pod(&self, ip: IpAddr, identity: PodIdentity) {
-        self.pod_index.write().expect("pod index").insert(ip, identity);
+        self.pod_index
+            .write()
+            .expect("pod index")
+            .insert(ip, identity);
     }
 
     pub fn watch_stellar_core(&self, ip: IpAddr) {
@@ -143,7 +144,10 @@ impl EbpfCollector {
 
     fn is_core_flow(&self, sample: &ConnectionSample) -> bool {
         let cores = self.stellar_core_ips.read().expect("core ips");
-        cores.is_empty() || cores.iter().any(|ip| *ip == sample.src || *ip == sample.dst)
+        cores.is_empty()
+            || cores
+                .iter()
+                .any(|ip| *ip == sample.src || *ip == sample.dst)
     }
 
     fn map_identity(&self, ip: IpAddr) -> Option<PodIdentity> {
@@ -174,8 +178,8 @@ impl EbpfCollector {
             if sample.latency_us > 0 {
                 self.metrics.record_latency_us(sample.latency_us);
             }
-            let mapped = self.map_identity(sample.src).is_some()
-                || self.map_identity(sample.dst).is_some();
+            let mapped =
+                self.map_identity(sample.src).is_some() || self.map_identity(sample.dst).is_some();
             if mapped {
                 self.metrics.mapped_pods.fetch_add(1, Ordering::Relaxed);
             } else {
@@ -289,10 +293,6 @@ mod tests {
         simulate_loss_workload(&c, 50_000, 0.01, 0.0);
         let elapsed = start.elapsed();
         // 50k samples should stay well below 250ms on a single core (~<<1% of 1s scrape).
-        assert!(
-            elapsed.as_millis() < 250,
-            "ingest too slow: {:?}",
-            elapsed
-        );
+        assert!(elapsed.as_millis() < 250, "ingest too slow: {:?}", elapsed);
     }
 }

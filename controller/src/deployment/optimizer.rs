@@ -132,8 +132,7 @@ impl Default for OptimizerConfig {
         Self {
             timeout: DEFAULT_TIMEOUT,
             sidecar_url: std::env::var("WASM_OPT_SIDECAR_URL").ok(),
-            opt_level: std::env::var("WASM_OPT_LEVEL")
-                .unwrap_or_else(|_| "3".to_string()),
+            opt_level: std::env::var("WASM_OPT_LEVEL").unwrap_or_else(|_| "3".to_string()),
             extra_passes: Vec::new(),
             wasm_opt_bin: PathBuf::from(
                 std::env::var("WASM_OPT_BIN").unwrap_or_else(|_| "wasm-opt".to_string()),
@@ -233,17 +232,15 @@ impl WasmOptimizer {
         let start = std::time::Instant::now();
 
         // Apply the configured timeout to the whole optimization call.
-        let optimized_bytes = tokio::time::timeout(
-            self.config.timeout,
-            self.run_optimization(wasm_bytes),
-        )
-        .await
-        .map_err(|_| {
-            anyhow!(
-                "wasm-opt optimization timed out after {}ms (K8s webhook limit is 10s)",
-                self.config.timeout.as_millis()
-            )
-        })??;
+        let optimized_bytes =
+            tokio::time::timeout(self.config.timeout, self.run_optimization(wasm_bytes))
+                .await
+                .map_err(|_| {
+                    anyhow!(
+                        "wasm-opt optimization timed out after {}ms (K8s webhook limit is 10s)",
+                        self.config.timeout.as_millis()
+                    )
+                })??;
 
         let elapsed = start.elapsed();
         let optimized_size = optimized_bytes.len();
@@ -266,8 +263,7 @@ impl WasmOptimizer {
             } else {
                 warn!(
                     original_size,
-                    optimized_size,
-                    "wasm-opt produced a larger output; returning original"
+                    optimized_size, "wasm-opt produced a larger output; returning original"
                 );
                 (wasm_bytes.to_vec(), false)
             };
@@ -369,7 +365,9 @@ fn run_wasm_opt_subprocess(
     input_tmp
         .write_all(input_bytes)
         .context("failed to write WASM bytes to temp file")?;
-    input_tmp.flush().context("failed to flush temp input file")?;
+    input_tmp
+        .flush()
+        .context("failed to flush temp input file")?;
 
     let input_path = input_tmp.path().to_owned();
 

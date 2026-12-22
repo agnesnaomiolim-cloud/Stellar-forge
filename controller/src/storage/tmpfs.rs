@@ -50,7 +50,11 @@ impl fmt::Display for TmpfsError {
                 write!(f, "tmpfs mount size must be greater than zero, got {}", s)
             }
             TmpfsError::InvalidMode(m) => {
-                write!(f, "tmpfs mount mode must be between 0000 and 0777, got {:o}", m)
+                write!(
+                    f,
+                    "tmpfs mount mode must be between 0000 and 0777, got {:o}",
+                    m
+                )
             }
             TmpfsError::InvalidOwnership { uid, gid } => {
                 write!(f, "tmpfs mount ownership invalid: uid={} gid={}", uid, gid)
@@ -194,7 +198,12 @@ impl TmpfsVolume {
     /// the intended consumer can read it. The content is written atomically to
     /// avoid leaving a partially written file in the RAM disk.
     pub fn write_payload(&self, name: &str, payload: &[u8]) -> Result<PathBuf, TmpfsError> {
-        if name.is_empty() || name.contains('/') || name.contains('\\') || name == "." || name == ".." {
+        if name.is_empty()
+            || name.contains('/')
+            || name.contains('\\')
+            || name == "."
+            || name == ".."
+        {
             return Err(TmpfsError::IOError(IOError::new(
                 std::io::ErrorKind::InvalidInput,
                 format!("invalid payload file name: {name}"),
@@ -237,7 +246,7 @@ impl TmpfsVolume {
     /// Securely wipes and unmounts the tmpfs volume.
     ///
     /// This is called automatically when the volume is dropped, but may also be
-        // called explicitly by the operator during shutdown.
+    // called explicitly by the operator during shutdown.
     pub fn unmount(&mut self) -> Result<(), TmpfsError> {
         if !self.mounted {
             return Ok(());
@@ -277,8 +286,8 @@ impl Drop for TmpfsVolume {
 /// This is necessary because the tmpfs mount must be locked down before and
 /// after mounting to prevent access from other containers or host users.
 fn set_permissions(path: &Path, mode: u32, uid: u32, gid: u32) -> Result<(), TmpfsError> {
-    use std::os::unix::fs::PermissionsExt;
     use std::os::unix::ffi::OsStrExt;
+    use std::os::unix::fs::PermissionsExt;
 
     let metadata = std::fs::metadata(path)?;
     let mut perms = metadata.permissions();
@@ -290,7 +299,8 @@ fn set_permissions(path: &Path, mode: u32, uid: u32, gid: u32) -> Result<(), Tmp
     // as-is and rely on the mode to restrict access.
     let current_uid = unsafe { libc::geteuid() };
     if current_uid == 0 || current_uid == uid {
-        let c_path = std::ffi::CString::new(path.as_os_str().as_bytes()).map_err(|e| IOError::new(std::io::ErrorKind::InvalidInput, e))?;
+        let c_path = std::ffi::CString::new(path.as_os_str().as_bytes())
+            .map_err(|e| IOError::new(std::io::ErrorKind::InvalidInput, e))?;
         let ret = unsafe { libc::chown(c_path.as_ptr(), uid as libc::uid_t, gid as libc::gid_t) };
         if ret != 0 {
             return Err(TmpfsError::IOError(IOError::last_os_error()));
@@ -306,9 +316,12 @@ fn set_permissions(path: &Path, mode: u32, uid: u32, gid: u32) -> Result<(), Tmp
 /// persistent disk.
 fn mount_tmpfs(mount_point: &Path, size_bytes: u64) -> Result<(), TmpfsError> {
     use std::os::unix::ffi::OsStrExt;
-    let source = std::ffi::CString::new("tmpfs").map_err(|e| IOError::new(std::io::ErrorKind::InvalidInput, e))?;
-    let target = std::ffi::CString::new(mount_point.as_os_str().as_bytes()).map_err(|e| IOError::new(std::io::ErrorKind::InvalidInput, e))?;
-    let fstype = std::ffi::CString::new("tmpfs").map_err(|e| IOError::new(std::io::ErrorKind::InvalidInput, e))?;
+    let source = std::ffi::CString::new("tmpfs")
+        .map_err(|e| IOError::new(std::io::ErrorKind::InvalidInput, e))?;
+    let target = std::ffi::CString::new(mount_point.as_os_str().as_bytes())
+        .map_err(|e| IOError::new(std::io::ErrorKind::InvalidInput, e))?;
+    let fstype = std::ffi::CString::new("tmpfs")
+        .map_err(|e| IOError::new(std::io::ErrorKind::InvalidInput, e))?;
     let options = std::ffi::CString::new(format!("size={},mode=0700", size_bytes))
         .map_err(|e| IOError::new(std::io::ErrorKind::InvalidInput, e))?;
 
@@ -333,7 +346,8 @@ fn mount_tmpfs(mount_point: &Path, size_bytes: u64) -> Result<(), TmpfsError> {
 /// Unmounts the tmpfs volume at the given path.
 fn unmount_tmpfs(mount_point: &Path) -> Result<(), TmpfsError> {
     use std::os::unix::ffi::OsStrExt;
-    let target = std::ffi::CString::new(mount_point.as_os_str().as_bytes()).map_err(|e| IOError::new(std::io::ErrorKind::InvalidInput, e))?;
+    let target = std::ffi::CString::new(mount_point.as_os_str().as_bytes())
+        .map_err(|e| IOError::new(std::io::ErrorKind::InvalidInput, e))?;
 
     // Lazy unmount: detach the filesystem from the namespace and clean up
     // once the last reference is dropped.
@@ -394,7 +408,11 @@ fn wipe_file(path: &Path) {
         return;
     }
 
-    let mut file = match std::fs::OpenOptions::new().write(true).custom_flags(libc::O_NOFOLLOW).open(path) {
+    let mut file = match std::fs::OpenOptions::new()
+        .write(true)
+        .custom_flags(libc::O_NOFOLLOW)
+        .open(path)
+    {
         Ok(f) => f,
         Err(_) => return,
     };

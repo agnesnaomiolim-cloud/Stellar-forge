@@ -128,16 +128,17 @@ async fn main() -> Result<(), Error> {
                 }
             };
 
-            let coordination_client =
-                match stellar_k8s::controller::leader::coordination_client(local_k8s_client.clone())
-                    .await
-                {
-                    Ok(client) => client,
-                    Err(e) => {
-                        eprintln!("Failed to configure leader-election client: {e}");
-                        process::exit(1);
-                    }
-                };
+            let coordination_client = match stellar_k8s::controller::leader::coordination_client(
+                local_k8s_client.clone(),
+            )
+            .await
+            {
+                Ok(client) => client,
+                Err(e) => {
+                    eprintln!("Failed to configure leader-election client: {e}");
+                    process::exit(1);
+                }
+            };
 
             let leader = match stellar_k8s::controller::leader::LeaderElectionHandle::start(
                 coordination_client,

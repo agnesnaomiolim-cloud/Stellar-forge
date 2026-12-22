@@ -68,7 +68,9 @@ use serde::{Deserialize, Serialize};
 use tokio::sync::RwLock;
 use tracing::{debug, error, info, instrument, warn};
 
-use super::wasm_runner::{CompiledPlugin, PolicyInput, PolicyOutput, WasmRunner, WasmRunnerError, WEBHOOK_TIMEOUT};
+use super::wasm_runner::{
+    CompiledPlugin, PolicyInput, PolicyOutput, WasmRunner, WasmRunnerError, WEBHOOK_TIMEOUT,
+};
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Kubernetes admission types (lightweight; no kube dependency in controller)
@@ -175,7 +177,10 @@ impl AdmissionReviewResponse {
             response: AdmissionResponse {
                 uid: uid.into(),
                 allowed: false,
-                status: Some(AdmissionStatus { code, message: message.into() }),
+                status: Some(AdmissionStatus {
+                    code,
+                    message: message.into(),
+                }),
                 patch: None,
                 patch_type: None,
                 warnings: vec![],
@@ -295,11 +300,7 @@ impl AdmissionServerState {
     /// Returns the first `deny` decision encountered, or `allow` if every
     /// plugin agrees.  Plugins with `fail_open = true` that produce an error
     /// are skipped with a warning.
-    async fn evaluate_plugins(
-        &self,
-        input: &PolicyInput,
-        deadline: Instant,
-    ) -> PolicyOutput {
+    async fn evaluate_plugins(&self, input: &PolicyInput, deadline: Instant) -> PolicyOutput {
         let plugins = self.plugins.read().await;
 
         if plugins.is_empty() {
@@ -462,12 +463,17 @@ async fn validate_handler(
     let response = if output.allowed {
         AdmissionReviewResponse::allow_with_warnings(uid, output.warnings)
     } else {
-        let reason = output.reason.unwrap_or_else(|| "denied by WASM policy".into());
+        let reason = output
+            .reason
+            .unwrap_or_else(|| "denied by WASM policy".into());
         warn!(reason = %reason, "WASM policy denied admission request");
         AdmissionReviewResponse::deny(uid, 403, reason)
     };
 
-    (StatusCode::OK, Json(serde_json::to_value(response).unwrap()))
+    (
+        StatusCode::OK,
+        Json(serde_json::to_value(response).unwrap()),
+    )
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -503,13 +509,13 @@ async fn mutate_handler(
     let output = state.evaluate_plugins(&input, deadline).await;
 
     if !output.allowed {
-        let reason = output.reason.unwrap_or_else(|| "denied by WASM policy".into());
+        let reason = output
+            .reason
+            .unwrap_or_else(|| "denied by WASM policy".into());
         warn!(reason = %reason, "WASM policy denied mutating admission request");
         return (
             StatusCode::OK,
-            Json(
-                serde_json::to_value(AdmissionReviewResponse::deny(uid, 403, reason)).unwrap(),
-            ),
+            Json(serde_json::to_value(AdmissionReviewResponse::deny(uid, 403, reason)).unwrap()),
         );
     }
 
@@ -521,14 +527,17 @@ async fn mutate_handler(
             "value": "true"
         }
     ]);
-    let patch_b64 = base64::engine::general_purpose::STANDARD
-        .encode(serde_json::to_vec(&patch).unwrap());
+    let patch_b64 =
+        base64::engine::general_purpose::STANDARD.encode(serde_json::to_vec(&patch).unwrap());
 
     let mut response = AdmissionReviewResponse::allow_with_warnings(uid, output.warnings);
     response.response.patch = Some(patch_b64);
     response.response.patch_type = Some("JSONPatch".into());
 
-    (StatusCode::OK, Json(serde_json::to_value(response).unwrap()))
+    (
+        StatusCode::OK,
+        Json(serde_json::to_value(response).unwrap()),
+    )
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -552,7 +561,10 @@ async fn register_plugin_handler(
         }
     };
 
-    match state.load_plugin(&req.name, &wasm_bytes, req.fail_open).await {
+    match state
+        .load_plugin(&req.name, &wasm_bytes, req.fail_open)
+        .await
+    {
         Ok(()) => (
             StatusCode::OK,
             Json(serde_json::json!({ "loaded": req.name })),
@@ -572,9 +584,7 @@ async fn register_plugin_handler(
 // ─────────────────────────────────────────────────────────────────────────────
 
 /// List currently registered plugins.
-async fn list_plugins_handler(
-    State(state): State<AdmissionServerState>,
-) -> impl IntoResponse {
+async fn list_plugins_handler(State(state): State<AdmissionServerState>) -> impl IntoResponse {
     let plugins = state.plugins.read().await;
     let list: Vec<PluginInfo> = plugins
         .iter()
@@ -662,9 +672,11 @@ async fn serve_tls(
     use tokio_rustls::rustls::ServerConfig;
     use tokio_rustls::TlsAcceptor;
 
-    let cert_pem = fs::read(cert_path).await
+    let cert_pem = fs::read(cert_path)
+        .await
         .map_err(|e| anyhow::anyhow!("failed to read cert {cert_path}: {e}"))?;
-    let key_pem = fs::read(key_path).await
+    let key_pem = fs::read(key_path)
+        .await
         .map_err(|e| anyhow::anyhow!("failed to read key {key_path}: {e}"))?;
 
     let certs = rustls_pemfile::certs(&mut cert_pem.as_slice())
@@ -772,8 +784,7 @@ mod tests {
     #[tokio::test]
     async fn validate_no_plugins_returns_allowed() {
         let state = make_state_with_allow_plugin();
-        let router = AdmissionServer::new(WasmRunner::new().unwrap())
-            .router();
+        let router = AdmissionServer::new(WasmRunner::new().unwrap()).router();
 
         let review = make_review_json("test-uid-1", "CREATE");
         let req = Request::builder()
@@ -786,10 +797,14 @@ mod tests {
         let resp = router.oneshot(req).await.unwrap();
         assert_eq!(resp.status(), StatusCode::OK);
 
-        let body = axum::body::to_bytes(resp.into_body(), usize::MAX).await.unwrap();
+        let body = axum::body::to_bytes(resp.into_body(), usize::MAX)
+            .await
+            .unwrap();
         let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
-        assert!(json["response"]["allowed"].as_bool().unwrap_or(false),
-            "expected allowed=true with no plugins, got: {json}");
+        assert!(
+            json["response"]["allowed"].as_bool().unwrap_or(false),
+            "expected allowed=true with no plugins, got: {json}"
+        );
     }
 
     #[tokio::test]
@@ -814,7 +829,9 @@ mod tests {
             .unwrap();
         let resp = router.oneshot(req).await.unwrap();
         assert_eq!(resp.status(), StatusCode::OK);
-        let body = axum::body::to_bytes(resp.into_body(), usize::MAX).await.unwrap();
+        let body = axum::body::to_bytes(resp.into_body(), usize::MAX)
+            .await
+            .unwrap();
         let json: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(json["plugins_loaded"], 0);
     }
@@ -860,7 +877,9 @@ mod tests {
             .unwrap();
         let resp = router.oneshot(req).await.unwrap();
         assert_eq!(resp.status(), StatusCode::OK);
-        let body = axum::body::to_bytes(resp.into_body(), usize::MAX).await.unwrap();
+        let body = axum::body::to_bytes(resp.into_body(), usize::MAX)
+            .await
+            .unwrap();
         let list: serde_json::Value = serde_json::from_slice(&body).unwrap();
         assert_eq!(list["plugins"].as_array().unwrap().len(), 1);
         assert_eq!(list["plugins"][0]["name"], "allow-all");

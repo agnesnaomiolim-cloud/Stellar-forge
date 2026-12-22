@@ -199,17 +199,11 @@ pub enum ClusterHealth {
 
 impl ClusterHealth {
     pub fn allows_traffic(self) -> bool {
-        matches!(
-            self,
-            ClusterHealth::Healthy | ClusterHealth::Degraded
-        )
+        matches!(self, ClusterHealth::Healthy | ClusterHealth::Degraded)
     }
 
     pub fn allows_reads(self) -> bool {
-        matches!(
-            self,
-            ClusterHealth::Healthy | ClusterHealth::Degraded
-        )
+        matches!(self, ClusterHealth::Healthy | ClusterHealth::Degraded)
     }
 
     pub fn allows_writes(self) -> bool {
@@ -625,8 +619,7 @@ async fn probe_loop(inner: Arc<RwLock<HealthTableInner>>, cluster_id: ClusterId)
 
         match result {
             Ok((status_healthy, ledger)) => {
-                rt.breaker
-                    .record_success(&rt.config.circuit_breaker);
+                rt.breaker.record_success(&rt.config.circuit_breaker);
                 rt.ledger_sequence = ledger;
                 rt.latency_us = latency_us;
                 debug!(
@@ -637,8 +630,7 @@ async fn probe_loop(inner: Arc<RwLock<HealthTableInner>>, cluster_id: ClusterId)
                 );
             }
             Err(e) => {
-                rt.breaker
-                    .record_failure(&rt.config.circuit_breaker);
+                rt.breaker.record_failure(&rt.config.circuit_breaker);
                 warn!(
                     cluster = %cluster_id,
                     error = %e,
@@ -910,14 +902,8 @@ mod tests {
 
         let snap = monitor.snapshot().await;
         assert_eq!(snap.max_ledger, 100);
-        assert_eq!(
-            snap.get("us-east").unwrap().health,
-            ClusterHealth::Healthy
-        );
-        assert_eq!(
-            snap.get("eu-west").unwrap().health,
-            ClusterHealth::Healthy
-        );
+        assert_eq!(snap.get("us-east").unwrap().health, ClusterHealth::Healthy);
+        assert_eq!(snap.get("eu-west").unwrap().health, ClusterHealth::Healthy);
     }
 
     #[tokio::test]
@@ -1008,7 +994,9 @@ mod tests {
             false,
         );
 
-        monitor.update_cluster_health("fast", true, 100, 1_000).await;
+        monitor
+            .update_cluster_health("fast", true, 100, 1_000)
+            .await;
         monitor
             .update_cluster_health("slow", true, 100, 50_000)
             .await;

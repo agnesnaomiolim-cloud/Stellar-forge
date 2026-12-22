@@ -26,7 +26,9 @@ pub struct TopologyGraph {
 
 impl TopologyGraph {
     pub fn new() -> Self {
-        Self { nodes: HashMap::new() }
+        Self {
+            nodes: HashMap::new(),
+        }
     }
 
     pub fn add_node(&mut self, node: Node) {

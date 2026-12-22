@@ -77,16 +77,14 @@ pub async fn coordination_client(local_client: Client) -> crate::Result<Client> 
             "failed to read coordination-cluster kubeconfig {path}: {error}"
         ))
     })?;
-    let config = Config::from_custom_kubeconfig(
-        kubeconfig,
-        &kube::config::KubeConfigOptions::default(),
-    )
-    .await
-    .map_err(|error| {
-        crate::Error::ConfigError(format!(
-            "failed to load coordination-cluster kubeconfig {path}: {error}"
-        ))
-    })?;
+    let config =
+        Config::from_custom_kubeconfig(kubeconfig, &kube::config::KubeConfigOptions::default())
+            .await
+            .map_err(|error| {
+                crate::Error::ConfigError(format!(
+                    "failed to load coordination-cluster kubeconfig {path}: {error}"
+                ))
+            })?;
     Client::try_from(config).map_err(crate::Error::KubeError)
 }
 
@@ -348,9 +346,7 @@ async fn release_lease(
 ) -> Result<(), LeaseError> {
     let mut lease = match bounded_api(leases.get(lease_name)).await {
         Ok(lease) => lease,
-        Err(LeaseError::Kubernetes(kube::Error::Api(error))) if error.code == 404 => {
-            return Ok(())
-        }
+        Err(LeaseError::Kubernetes(kube::Error::Api(error))) if error.code == 404 => return Ok(()),
         Err(error) => return Err(error),
     };
     let spec = lease.spec.get_or_insert_with(LeaseSpec::default);
@@ -364,11 +360,7 @@ async fn release_lease(
         .map(|_| ())
 }
 
-fn update_leader_state(
-    is_leader: &AtomicBool,
-    tx: &watch::Sender<bool>,
-    value: bool,
-) {
+fn update_leader_state(is_leader: &AtomicBool, tx: &watch::Sender<bool>, value: bool) {
     is_leader.store(value, Ordering::SeqCst);
     IS_LEADER.store(value, Ordering::SeqCst);
     set_leader_status(value);
@@ -454,9 +446,7 @@ fn default_lease_namespace() -> String {
 fn pod_identity() -> String {
     std::env::var("POD_UID")
         .or_else(|_| std::env::var("POD_NAME"))
-        .or_else(|_| {
-            hostname::get().map(|host| host.to_string_lossy().into_owned())
-        })
+        .or_else(|_| hostname::get().map(|host| host.to_string_lossy().into_owned()))
         .unwrap_or_else(|_| format!("unknown-{}", std::process::id()))
 }
 

@@ -192,8 +192,10 @@ mod tests {
     #[test]
     fn lru_eviction() {
         let c: WasmCache<u32> = WasmCache::new(1);
-        c.get_or_compile::<()>(&CacheKey::new("A", 1), || Ok(1)).unwrap();
-        c.get_or_compile::<()>(&CacheKey::new("B", 1), || Ok(2)).unwrap();
+        c.get_or_compile::<()>(&CacheKey::new("A", 1), || Ok(1))
+            .unwrap();
+        c.get_or_compile::<()>(&CacheKey::new("B", 1), || Ok(2))
+            .unwrap();
         assert_eq!(c.stats().entries, 1);
         assert_eq!(c.stats().evictions, 1);
     }
@@ -201,7 +203,8 @@ mod tests {
     #[test]
     fn idle_eviction() {
         let c: WasmCache<u32> = WasmCache::new(4);
-        c.get_or_compile::<()>(&CacheKey::new("A", 1), || Ok(1)).unwrap();
+        c.get_or_compile::<()>(&CacheKey::new("A", 1), || Ok(1))
+            .unwrap();
         std::thread::sleep(Duration::from_millis(20));
         assert_eq!(c.evict_idle(Duration::from_millis(5)), 1);
         assert_eq!(c.stats().entries, 0);
@@ -210,7 +213,8 @@ mod tests {
     #[tokio::test]
     async fn background_gc_evicts() {
         let c = Arc::new(WasmCache::<u32>::new(4));
-        c.get_or_compile::<()>(&CacheKey::new("A", 1), || Ok(1)).unwrap();
+        c.get_or_compile::<()>(&CacheKey::new("A", 1), || Ok(1))
+            .unwrap();
         let h = WasmCache::spawn_gc(&c, Duration::from_millis(10), Duration::from_millis(5));
         tokio::time::sleep(Duration::from_millis(80)).await;
         assert_eq!(c.stats().entries, 0);

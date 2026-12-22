@@ -180,7 +180,9 @@ fn deadline() -> Instant {
 fn registry_policy_denies_unapproved_registry() {
     let runner = WasmRunner::new().expect("runner");
     let wasm = wat::parse_str(DENY_BAD_REGISTRY_WAT).expect("valid WAT");
-    let plugin = runner.compile("registry-policy", &wasm, false).expect("compile");
+    let plugin = runner
+        .compile("registry-policy", &wasm, false)
+        .expect("compile");
 
     let input = make_input("bad.registry/stellar/stellar-core:v21.0.0");
     let output = runner
@@ -193,7 +195,11 @@ fn registry_policy_denies_unapproved_registry() {
         output.reason
     );
     assert!(
-        output.reason.as_deref().unwrap_or("").contains("approved registry"),
+        output
+            .reason
+            .as_deref()
+            .unwrap_or("")
+            .contains("approved registry"),
         "expected reason to mention 'approved registry', got: {:?}",
         output.reason
     );
@@ -203,7 +209,9 @@ fn registry_policy_denies_unapproved_registry() {
 fn registry_policy_allows_approved_registry() {
     let runner = WasmRunner::new().expect("runner");
     let wasm = wat::parse_str(DENY_BAD_REGISTRY_WAT).expect("valid WAT");
-    let plugin = runner.compile("registry-policy", &wasm, false).expect("compile");
+    let plugin = runner
+        .compile("registry-policy", &wasm, false)
+        .expect("compile");
 
     let input = make_input("ghcr.io/stellar/stellar-core:v21.0.0");
     let output = runner
@@ -276,7 +284,7 @@ fn fail_open_plugin_allows_on_error() {
 #[tokio::test]
 async fn admission_server_denies_unapproved_registry_via_validate_endpoint() {
     use axum::body::Body;
-    use axum::http::{Method, Request, StatusCode, header};
+    use axum::http::{header, Method, Request, StatusCode};
     use base64::Engine as _;
     use tower::ServiceExt;
 
@@ -299,7 +307,11 @@ async fn admission_server_denies_unapproved_registry_via_validate_endpoint() {
         .body(Body::from(serde_json::to_vec(&reg_body).unwrap()))
         .unwrap();
     let reg_resp = router.clone().oneshot(reg_req).await.unwrap();
-    assert_eq!(reg_resp.status(), StatusCode::OK, "plugin registration failed");
+    assert_eq!(
+        reg_resp.status(),
+        StatusCode::OK,
+        "plugin registration failed"
+    );
 
     // POST /validate with a non-compliant StellarNode.
     let review = serde_json::json!({
@@ -344,7 +356,7 @@ async fn admission_server_denies_unapproved_registry_via_validate_endpoint() {
 #[tokio::test]
 async fn admission_server_allows_approved_registry_via_validate_endpoint() {
     use axum::body::Body;
-    use axum::http::{Method, Request, StatusCode, header};
+    use axum::http::{header, Method, Request, StatusCode};
     use base64::Engine as _;
     use tower::ServiceExt;
 
@@ -414,7 +426,7 @@ async fn admission_server_allows_approved_registry_via_validate_endpoint() {
 #[tokio::test]
 async fn admission_server_mutate_adds_policy_annotation() {
     use axum::body::Body;
-    use axum::http::{Method, Request, StatusCode, header};
+    use axum::http::{header, Method, Request, StatusCode};
     use tower::ServiceExt;
 
     let server = AdmissionServer::new(WasmRunner::new().unwrap());
@@ -460,8 +472,7 @@ async fn admission_server_mutate_adds_policy_annotation() {
         "expected patch in mutate response, got: {json}"
     );
     assert_eq!(
-        json["response"]["patchType"],
-        "JSONPatch",
+        json["response"]["patchType"], "JSONPatch",
         "expected patchType=JSONPatch"
     );
 }

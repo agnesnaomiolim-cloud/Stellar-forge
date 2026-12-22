@@ -85,20 +85,29 @@ mod tests {
         // Representative invalid Kubernetes resource names that must fail validation:
         // 1. Empty string
         let empty_res = validate_resource_name("");
-        assert!(empty_res.is_err(), "Expected empty string to fail validation");
+        assert!(
+            empty_res.is_err(),
+            "Expected empty string to fail validation"
+        );
         assert!(empty_res.unwrap_err().contains("empty"));
 
         // 2. Exceeds max length (64 characters)
         let too_long = "a".repeat(MAX_LABEL_LENGTH + 1);
         let too_long_res = validate_resource_name(&too_long);
-        assert!(too_long_res.is_err(), "Expected 64-character name to fail validation");
+        assert!(
+            too_long_res.is_err(),
+            "Expected 64-character name to fail validation"
+        );
         assert!(too_long_res.unwrap_err().contains("exceeds 63 characters"));
 
         // 3. Uppercase letters (DNS-1123 requires lowercase)
         let uppercase_names = ["StellarNode", "My-Net", "MYNET", "nodeA", "STELLAR"];
         for bad in uppercase_names {
             let res = validate_resource_name(bad);
-            assert!(res.is_err(), "Expected uppercase name '{bad}' to fail validation");
+            assert!(
+                res.is_err(),
+                "Expected uppercase name '{bad}' to fail validation"
+            );
             assert!(res.unwrap_err().contains("invalid"));
         }
 
@@ -113,16 +122,16 @@ mod tests {
 
         // 5. Special characters, underscores, and spaces
         let special_char_names = [
-            "node_name",      // underscore is invalid in DNS-1123 label
-            "node@name",      // at-sign
-            "node.name",      // dot is invalid in DNS-1123 label
-            "node!123",       // exclamation mark
-            "node name",      // whitespace
-            "; drop table",   // command/SQL injection
-            "node#1",         // hash
-            "node$core",      // dollar sign
-            "node/core",      // slash
-            "node:port",      // colon
+            "node_name",    // underscore is invalid in DNS-1123 label
+            "node@name",    // at-sign
+            "node.name",    // dot is invalid in DNS-1123 label
+            "node!123",     // exclamation mark
+            "node name",    // whitespace
+            "; drop table", // command/SQL injection
+            "node#1",       // hash
+            "node$core",    // dollar sign
+            "node/core",    // slash
+            "node:port",    // colon
         ];
         for bad in special_char_names {
             assert!(

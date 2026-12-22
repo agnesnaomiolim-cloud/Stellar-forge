@@ -1299,17 +1299,12 @@ mod tests {
         let backend = Arc::new(MemorySecretManager::new(previous));
         let admin = Arc::new(TestAdmin::new(vec![healthy(100), healthy(101)]));
         let horizon = Arc::new(RecordingHorizonUpdater::default());
-        let worker = KeyRotationWorker::new(
-            "stellar",
-            "validator-a",
-            test_config(),
-            backend,
-            admin,
-        )
-        .with_seed_generator(Arc::new(FixedSeedGenerator {
-            material: candidate,
-        }))
-        .with_horizon_updater(horizon.clone());
+        let worker =
+            KeyRotationWorker::new("stellar", "validator-a", test_config(), backend, admin)
+                .with_seed_generator(Arc::new(FixedSeedGenerator {
+                    material: candidate,
+                }))
+                .with_horizon_updater(horizon.clone());
 
         let report = worker.rotate_once().await.unwrap();
 

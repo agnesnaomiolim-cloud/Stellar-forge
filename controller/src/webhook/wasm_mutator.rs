@@ -66,12 +66,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use axum::{
-    extract::State,
-    http::StatusCode,
-    response::IntoResponse,
-    Json,
-};
+use axum::{extract::State, http::StatusCode, response::IntoResponse, Json};
 use base64::Engine as _;
 use serde_json::{json, Value};
 use tracing::{debug, error, info, instrument, warn};
@@ -254,7 +249,10 @@ pub async fn wasm_mutate_handler(
             warn!(uid = %request.uid, err = %e, "failed to base64-decode wasmBinary");
             return (
                 StatusCode::BAD_REQUEST,
-                Json(error_review(&request.uid, &format!("invalid base64 in wasmBinary: {e}"))),
+                Json(error_review(
+                    &request.uid,
+                    &format!("invalid base64 in wasmBinary: {e}"),
+                )),
             )
                 .into_response();
         }
@@ -305,14 +303,16 @@ pub async fn wasm_mutate_handler(
             error!(uid = %request.uid, err = %e, "failed to serialize JSON patch");
             return (
                 StatusCode::INTERNAL_SERVER_ERROR,
-                Json(error_review(&request.uid, &format!("patch serialization error: {e}"))),
+                Json(error_review(
+                    &request.uid,
+                    &format!("patch serialization error: {e}"),
+                )),
             )
                 .into_response();
         }
     };
 
-    let patch_b64 =
-        base64::engine::general_purpose::STANDARD.encode(patch_json.as_bytes());
+    let patch_b64 = base64::engine::general_purpose::STANDARD.encode(patch_json.as_bytes());
 
     info!(
         uid = %request.uid,
@@ -355,8 +355,7 @@ pub async fn wasm_mutate_handler(
 /// Build the JSON Patch that replaces the wasmBinary field and injects metric
 /// annotations into the StellarNode manifest.
 fn build_patch(result: &OptimizationResult) -> Value {
-    let optimized_b64 =
-        base64::engine::general_purpose::STANDARD.encode(&result.bytes);
+    let optimized_b64 = base64::engine::general_purpose::STANDARD.encode(&result.bytes);
 
     json!([
         // Replace the WASM binary with the optimized version.
@@ -522,7 +521,10 @@ mod tests {
 
     #[test]
     fn test_escape_json_pointer() {
-        assert_eq!(escape_json_pointer("stellar.io/wasm-optimized"), "stellar.io~1wasm-optimized");
+        assert_eq!(
+            escape_json_pointer("stellar.io/wasm-optimized"),
+            "stellar.io~1wasm-optimized"
+        );
         assert_eq!(escape_json_pointer("a~b/c"), "a~0b~1c");
     }
 
@@ -636,11 +638,7 @@ mod tests {
 
         let review = make_review_with_wasm(&b64);
 
-        let resp = wasm_mutate_handler(
-            State(state),
-            Json(review),
-        )
-        .await;
+        let resp = wasm_mutate_handler(State(state), Json(review)).await;
 
         // Convert to response and check status code.
         use axum::response::IntoResponse as _;

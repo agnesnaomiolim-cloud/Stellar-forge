@@ -15,9 +15,9 @@
 //! pull the heap dump via the debug endpoint, and successfully identify the
 //! leaking struct using profiling/flamegraph tooling.
 
-use std::sync::{Arc, Mutex};
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
+use std::sync::{Arc, Mutex};
 use tower::ServiceExt;
 
 /// Leaking struct that accumulates in the controller loop
@@ -85,7 +85,9 @@ async fn test_induce_artificial_memory_leak_and_identify_via_debug_endpoint() {
     let response = app.oneshot(req).await.unwrap();
     assert_eq!(response.status(), StatusCode::OK);
 
-    let body = axum::body::to_bytes(response.into_body(), 1024 * 1024).await.unwrap();
+    let body = axum::body::to_bytes(response.into_body(), 1024 * 1024)
+        .await
+        .unwrap();
     let body_str = String::from_utf8_lossy(&body);
 
     // 4. Validate heap dump format

@@ -240,11 +240,7 @@ pub async fn run_finalizer(
     // Wrap everything in a timeout future so the hard-timeout constraint is
     // enforced structurally rather than by ad-hoc checks.
     let hard_deadline = Duration::from_secs(config.hard_timeout_secs);
-    let result = tokio::time::timeout(
-        hard_deadline,
-        execute_finalizer_steps(client, config),
-    )
-    .await;
+    let result = tokio::time::timeout(hard_deadline, execute_finalizer_steps(client, config)).await;
 
     match result {
         Ok(Ok(())) => {
@@ -320,12 +316,14 @@ async fn graceful_shutdown(
         .list(&kube::api::ListParams::default().labels(&label_selector))
         .await?;
 
-    let pod = pod_list.items.into_iter().next().ok_or_else(|| {
-        FinalizerError::PodNotFound {
+    let pod = pod_list
+        .items
+        .into_iter()
+        .next()
+        .ok_or_else(|| FinalizerError::PodNotFound {
             node_name: config.node_name.clone(),
             namespace: config.namespace.clone(),
-        }
-    })?;
+        })?;
 
     let pod_name = pod
         .metadata
@@ -449,7 +447,11 @@ async fn unbind_pvc(
         .await
     {
         Ok(_) => {
-            info!(namespace = namespace, pvc = pvc_name, "PVC annotated for GC");
+            info!(
+                namespace = namespace,
+                pvc = pvc_name,
+                "PVC annotated for GC"
+            );
         }
         Err(e) => {
             warn!(
@@ -582,18 +584,14 @@ mod tests {
     /// never resolves.  Uses a 50 ms timeout so the test completes quickly.
     #[tokio::test]
     async fn hard_timeout_fires_when_inner_hangs() {
-        let config = FinalizerConfig::new("default", "validator-timeout")
-            .with_hard_timeout_secs(0); // 0 s → immediate timeout
+        let config = FinalizerConfig::new("default", "validator-timeout").with_hard_timeout_secs(0); // 0 s → immediate timeout
 
         // We cannot call `run_finalizer` without a live Kubernetes API server,
         // so we test the timeout machinery in isolation.
-        let result = tokio::time::timeout(
-            Duration::from_millis(100),
-            async {
-                // A future that hangs indefinitely — simulates a stalled shutdown.
-                tokio::time::sleep(Duration::from_secs(3600)).await;
-            },
-        )
+        let result = tokio::time::timeout(Duration::from_millis(100), async {
+            // A future that hangs indefinitely — simulates a stalled shutdown.
+            tokio::time::sleep(Duration::from_secs(3600)).await;
+        })
         .await;
 
         // The timeout must fire before the inner sleep completes.

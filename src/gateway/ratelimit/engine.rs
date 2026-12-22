@@ -90,7 +90,11 @@ pub struct RateLimitDecision {
 impl RateLimitDecision {
     /// HTTP status code to use (200 when allowed, 429 when throttled).
     pub fn http_status(&self) -> u16 {
-        if self.allowed { 200 } else { 429 }
+        if self.allowed {
+            200
+        } else {
+            429
+        }
     }
 
     /// Build a minimal JSON error body for 429 responses.
@@ -219,7 +223,10 @@ impl std::fmt::Debug for RateLimitEngine {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("RateLimitEngine")
             .field("cpu_pct", &self.cpu_pct.load(Ordering::Relaxed))
-            .field("total_requests", &self.total_requests.load(Ordering::Relaxed))
+            .field(
+                "total_requests",
+                &self.total_requests.load(Ordering::Relaxed),
+            )
             .field("tracked_ips", &self.tracker.tracked_ips())
             .finish()
     }
@@ -390,10 +397,7 @@ pub struct EngineMetrics {
 /// connection's remote address string.
 ///
 /// Returns `127.0.0.1` when parsing fails.
-pub fn extract_client_ip(
-    forwarded_for: Option<&str>,
-    remote_addr: Option<&str>,
-) -> IpAddr {
+pub fn extract_client_ip(forwarded_for: Option<&str>, remote_addr: Option<&str>) -> IpAddr {
     if let Some(xff) = forwarded_for {
         // X-Forwarded-For: client, proxy1, proxy2 — take the leftmost
         if let Some(first) = xff.split(',').next() {
@@ -515,7 +519,11 @@ mod tests {
 
     #[test]
     fn metrics_track_totals() {
-        let config = RateLimitConfig { base_rps: 2, min_rps: 1, ..Default::default() };
+        let config = RateLimitConfig {
+            base_rps: 2,
+            min_rps: 1,
+            ..Default::default()
+        };
         let engine = RateLimitEngine::new(config);
         let client = ip(3);
 
@@ -582,7 +590,9 @@ mod tests {
                 }
             }));
         }
-        for h in handles { h.join().unwrap(); }
+        for h in handles {
+            h.join().unwrap();
+        }
 
         let total_allowed = allowed_total.load(Ordering::Relaxed);
         let total_rejected = rejected_total.load(Ordering::Relaxed);
