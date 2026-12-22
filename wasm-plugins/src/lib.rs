@@ -47,14 +47,14 @@ pub use quorum_eval_wasm::*;
 /// request to the underlying RPC via the supplied `fetch` closure. Requests are
 /// never dropped: on any cache fault the value is fetched directly from the RPC.
 pub struct FailOpenCache {
-    cache: StateCache,
+    cache: Option<StateCache>,
 }
 
 impl FailOpenCache {
     /// Create a new fail-open cache from the given configuration.
     pub fn new(config: CacheConfig) -> Self {
         Self {
-            cache: StateCache::new(config),
+            cache: StateCache::new(config).ok(),
         }
     }
 
@@ -69,7 +69,11 @@ impl FailOpenCache {
     where
         F: FnOnce() -> Vec<u8>,
     {
-        let cached = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| self.cache.get(key)));
+        // Encode arbitrary binary keys losslessly before using the string-keyed cache.
+        let key: String = key.iter().map(|byte| format!("{byte:02x}")).collect();
+        let cached = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            self.cache.as_mut().and_then(|cache| cache.get(&key))
+        }));
 
         if let Ok(Some(value)) = cached {
             return value;
@@ -78,7 +82,9 @@ impl FailOpenCache {
         let value = fetch();
 
         let _ = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            self.cache.insert(key, value.clone())
+            if let Some(cache) = self.cache.as_mut() {
+                let _ = cache.insert(key, value.clone());
+            }
         }));
 
         value
@@ -86,6 +92,38 @@ impl FailOpenCache {
 
     /// Return a snapshot of cache statistics.
     pub fn stats(&self) -> CacheStats {
-        self.cache.stats()
+        self.cache
+            .as_ref()
+            .map(StateCache::stats)
+            .unwrap_or_default()
+    }
+}
+
+#[cfg(test)]
+mod byte_cache_tests {
+    use super::*;
+
+    #[test]
+    fn binary_keys_remain_distinct() {
+        let mut cache = FailOpenCache::new(CacheConfig::default());
+        let first = cache.read(&[0xff, 0x00], || vec![1]);
+        let second = cache.read(&[0xfe, 0x00], || vec![2]);
+        assert_eq!(first, vec![1]);
+        assert_eq!(second, vec![2]);
+        assert_eq!(
+            cache.read(&[0xff, 0x00], || panic!("cache missed")),
+            vec![1]
+        );
+    }
+
+    #[test]
+    fn invalid_cache_config_preserves_upstream_reads() {
+        let mut cache = FailOpenCache::new(CacheConfig {
+            ttl_secs: 0,
+            ..CacheConfig::default()
+        });
+        assert_eq!(cache.read(b"k", || vec![1]), vec![1]);
+        assert_eq!(cache.read(b"k", || vec![2]), vec![2]);
+        assert_eq!(cache.stats(), CacheStats::default());
     }
 }

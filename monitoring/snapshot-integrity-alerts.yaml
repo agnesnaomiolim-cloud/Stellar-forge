@@ -79,7 +79,8 @@ spec:
             description: |
               Snapshot {{ $labels.name }} in namespace {{ $labels.namespace }} failed to produce a consistent ledger.
 
-              The automated restore-and-test cycle detected that this snapshot cannot be used to spin up a working validator.
+              The automated restore-and-test cycle detected that this snapshot cannot be used to spin up a working
+              validator.
 
               **Impact**: This snapshot is corrupted and cannot be used for disaster recovery.
 

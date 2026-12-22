@@ -144,7 +144,8 @@ spec:
             description: |
               Disk usage is {{ $value }}% on {{ $labels.namespace }}/{{ $labels.name }}.
               Automatic expansion will trigger at 80%.
-              Current PVC size: {{ stellar_pvc_size_bytes{namespace="{{ $labels.namespace }}",name="{{ $labels.name }}"} | humanize }}
+              Current PVC size:
+              {{ stellar_pvc_size_bytes{namespace="{{ $labels.namespace }}",name="{{ $labels.name }}"} | humanize }}
 
         - alert: StellarMaxExpansionsReached
           expr: stellar_pvc_expansion_count >= 10
@@ -157,7 +158,8 @@ spec:
             description: |
               PVC has been expanded {{ $value }} times (maximum: 10).
               Manual intervention required to increase storage or adjust expansion limits.
-              Current disk usage: {{ stellar_pvc_disk_usage_percent{namespace="{{ $labels.namespace }}",name="{{ $labels.name }}"} }}%
+              Current disk usage:
+              {{ stellar_pvc_disk_usage_percent{namespace="{{ $labels.namespace }}",name="{{ $labels.name }}"} }}%
 
         - alert: StellarDiskExpansionStalled
           expr: |
