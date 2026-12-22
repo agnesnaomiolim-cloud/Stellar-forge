@@ -797,9 +797,11 @@ mod tests {
         let t = Instant::now();
         w.apply(2, 5, t); // start scale-down timer
         w.apply(6, 5, t + Duration::from_secs(100)); // spike: scale up, resets timer
-        // scale-down timer was reset; starting from t+100 we now need another 300s
+        // The new down-trend starts at t+350, not at the preceding scale-up.
         assert_eq!(w.apply(2, 6, t + Duration::from_secs(350)), None);
-        assert_eq!(w.apply(2, 6, t + Duration::from_secs(400)), Some(2));
+        assert_eq!(w.apply(2, 6, t + Duration::from_secs(400)), None);
+        assert_eq!(w.apply(2, 6, t + Duration::from_secs(649)), None);
+        assert_eq!(w.apply(2, 6, t + Duration::from_secs(650)), Some(2));
     }
 
     // ── HpaBounds ───────────────────────────────────────────────────────────

@@ -110,11 +110,12 @@ const DENY_BAD_REGISTRY_WAT: &str = r#"
         (block $nomatch
           (loop $cmp
             (br_if $nomatch (i32.ge_u (local.get $j) (local.get $needle_len)))
-            (br_if $nomatch
+            (if
               (i32.ne
                 (i32.load8_u
                   (i32.add (global.get $input_start) (i32.add (local.get $i) (local.get $j))))
-                (i32.load8_u (i32.add (i32.const 0x400) (local.get $j)))))
+                (i32.load8_u (i32.add (i32.const 0x400) (local.get $j))))
+              (then (local.set $match (i32.const 0)) (br $nomatch)))
             (local.set $j (i32.add (local.get $j) (i32.const 1)))
             (br $cmp)
           )
@@ -129,7 +130,7 @@ const DENY_BAD_REGISTRY_WAT: &str = r#"
     ;; Write deny or allow output.
     (if (local.get $found)
       (then
-        (drop (call $write_output (i32.const 0x200) (i32.const 68)))
+        (drop (call $write_output (i32.const 0x200) (i32.const 67)))
         (return (i32.const 1))
       )
     )
@@ -288,8 +289,8 @@ async fn admission_server_denies_unapproved_registry_via_validate_endpoint() {
     // Register the plugin via POST /plugins.
     let reg_body = serde_json::json!({
         "name": "registry-policy",
-        "wasm_b64": wasm_b64,
-        "fail_open": false
+        "wasmB64": wasm_b64,
+        "failOpen": false
     });
     let reg_req = Request::builder()
         .method(Method::POST)
@@ -355,7 +356,7 @@ async fn admission_server_allows_approved_registry_via_validate_endpoint() {
 
     // Register plugin.
     let reg_body = serde_json::json!({
-        "name": "registry-policy", "wasm_b64": wasm_b64, "fail_open": false
+        "name": "registry-policy", "wasmB64": wasm_b64, "failOpen": false
     });
     let _ = router
         .clone()

@@ -242,7 +242,7 @@ impl WasmRunner {
     /// * `name`       – A human-readable name used in logs.
     /// * `wasm_bytes` – Raw `.wasm` binary (not WAT text format).
     /// * `fail_open`  – If `true`, runtime errors allow the request through.
-    #[instrument(skip(self, wasm_bytes), fields(plugin = %name))]
+    #[instrument(skip(self, wasm_bytes, name), fields(plugin = tracing::field::Empty))]
     pub fn compile(
         &self,
         name: impl Into<String>,
@@ -250,6 +250,7 @@ impl WasmRunner {
         fail_open: bool,
     ) -> anyhow::Result<CompiledPlugin> {
         let name = name.into();
+        tracing::Span::current().record("plugin", name.as_str());
         let module =
             Module::from_binary(&self.engine, wasm_bytes).context("Failed to compile WASM module")?;
 
@@ -307,23 +308,25 @@ impl WasmRunner {
             wasi: WasiP1Ctx,
             input: Arc<std::sync::Mutex<Vec<u8>>>,
             output: Arc<std::sync::Mutex<Vec<u8>>>,
+            limiter: StoreLimiter,
         }
 
         let state = HostState {
             wasi: wasi_ctx,
             input: Arc::clone(&input_buf),
             output: Arc::clone(&output_buf),
+            limiter: StoreLimiter,
         };
 
         let mut store: Store<HostState> = Store::new(&plugin.engine, state);
 
         // Cap instructions (fuel).
         store
-            .add_fuel(DEFAULT_FUEL)
+            .set_fuel(DEFAULT_FUEL)
             .map_err(|e| WasmRunnerError::Compile(e))?;
 
         // Cap linear memory growth.
-        store.limiter(|_state| &mut StoreLimiter);
+        store.limiter(|state| &mut state.limiter);
 
         // ── 4. Build the linker with WASI and the host ABI ────────────────────
         let mut linker: Linker<HostState> = Linker::new(&plugin.engine);
@@ -354,7 +357,8 @@ impl WasmRunner {
                             Ok(b) => b.clone(),
                             Err(_) => return -1,
                         };
-                        let to_copy = (len as usize).min(src.len());
+                        let Ok(len) = usize::try_from(len) else { return -1 };
+                        let to_copy = len.min(src.len());
                         if to_copy == 0 {
                             return 0;
                         }
@@ -363,11 +367,12 @@ impl WasmRunner {
                             _ => return -1,
                         };
                         let mem_data = mem.data_mut(&mut caller);
-                        let start = ptr as usize;
-                        if start + to_copy > mem_data.len() {
+                        let Ok(start) = usize::try_from(ptr) else { return -1 };
+                        let Some(end) = start.checked_add(to_copy) else { return -1 };
+                        if end > mem_data.len() {
                             return -1;
                         }
-                        mem_data[start..start + to_copy].copy_from_slice(&src[..to_copy]);
+                        mem_data[start..end].copy_from_slice(&src[..to_copy]);
                         to_copy as i32
                     },
                 )
@@ -387,8 +392,8 @@ impl WasmRunner {
                             _ => return -1,
                         };
                         let mem_data = mem.data(&caller);
-                        let start = ptr as usize;
-                        let end = start + len as usize;
+                        let (Ok(start), Ok(len)) = (usize::try_from(ptr), usize::try_from(len)) else { return -1 };
+                        let Some(end) = start.checked_add(len) else { return -1 };
                         if end > mem_data.len() {
                             return -1;
                         }
@@ -418,9 +423,10 @@ impl WasmRunner {
                             _ => return,
                         };
                         let mem_data = mem.data(&caller);
-                        let start = ptr as usize;
-                        let end = (start + len as usize).min(mem_data.len());
-                        if let Ok(msg) = std::str::from_utf8(&mem_data[start..end]) {
+                        let (Ok(start), Ok(len)) = (usize::try_from(ptr), usize::try_from(len)) else { return };
+                        let Some(end) = start.checked_add(len) else { return };
+                        let Some(bytes) = mem_data.get(start..end) else { return };
+                        if let Ok(msg) = std::str::from_utf8(bytes) {
                             debug!(plugin = %plugin_name, wasm = msg, "wasm_plugin log");
                         }
                     },
@@ -514,9 +520,9 @@ impl wasmtime::ResourceLimiter for StoreLimiter {
 
     fn table_growing(
         &mut self,
-        _current: u32,
-        _desired: u32,
-        _maximum: Option<u32>,
+        _current: usize,
+        _desired: usize,
+        _maximum: Option<usize>,
     ) -> anyhow::Result<bool> {
         Ok(true)
     }

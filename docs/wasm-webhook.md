@@ -647,12 +647,12 @@ Each plugin carries an independent `fail_open` flag:
 # Register a fail-closed policy (deny on plugin error):
 curl -sk -X POST https://webhook:8443/plugins \
   -H 'Content-Type: application/json' \
-  -d '{"name":"registry-policy","wasm_b64":"<BASE64>","fail_open":false}'
+  -d '{"name":"registry-policy","wasmB64":"<BASE64>","failOpen":false}'
 
 # Register a fail-open policy (allow on plugin error):
 curl -sk -X POST https://webhook:8443/plugins \
   -H 'Content-Type: application/json' \
-  -d '{"name":"audit-logger","wasm_b64":"<BASE64>","fail_open":true}'
+  -d '{"name":"audit-logger","wasmB64":"<BASE64>","failOpen":true}'
 ```
 
 ### Environment-variable plugin loading

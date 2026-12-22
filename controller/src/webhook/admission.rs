@@ -840,8 +840,8 @@ mod tests {
         // POST /plugins
         let reg_req = serde_json::json!({
             "name": "allow-all",
-            "wasm_b64": wasm_b64,
-            "fail_open": false
+            "wasmB64": wasm_b64,
+            "failOpen": false
         });
         let req = Request::builder()
             .method(Method::POST)

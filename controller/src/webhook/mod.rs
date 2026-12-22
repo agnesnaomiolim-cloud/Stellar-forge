@@ -60,6 +60,8 @@
 //! ```
 
 pub mod admission;
+pub mod auth;
+pub mod vault_injector;
 pub mod wasm_mutator;
 pub mod wasm_runner;
 

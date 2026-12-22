@@ -113,8 +113,8 @@ stellar-telemetry = { path = "telemetry" }
 controller = { path = "controller" }
 
 # Wasm runtime for custom validation plugins
-wasmtime = { version = "24.0.7", optional = true }
-wasmtime-wasi = { version = "24.0.7", features = ["preview1"], optional = true }
+wasmtime = { version = "36.0.25", optional = true }
+wasmtime-wasi = { version = "36.0.25", features = ["preview1"], optional = true }
 
 # Additional crypto for webhook TLS
 tokio-rustls = { version = "0.26", optional = true }
