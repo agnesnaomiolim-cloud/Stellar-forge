@@ -859,8 +859,11 @@ mod tests {
     #[tokio::test]
     async fn test_password_generation() {
         let config = SecretRotationConfig::default();
-
-        };
+        // These tests exercise local password operations and never call Kubernetes.
+        let client = Client::try_from(kube::Config::new(
+            "http://127.0.0.1:1".parse().expect("valid test URI"),
+        ))
+        .expect("construct test client");
 
         let scheduler = SecretRotationScheduler::new(config.clone(), client);
         let password = scheduler.generate_secure_password();
@@ -872,8 +875,11 @@ mod tests {
     #[tokio::test]
     async fn test_password_hashing() {
         let config = SecretRotationConfig::default();
-
-        };
+        // These tests exercise local password operations and never call Kubernetes.
+        let client = Client::try_from(kube::Config::new(
+            "http://127.0.0.1:1".parse().expect("valid test URI"),
+        ))
+        .expect("construct test client");
 
         let scheduler = SecretRotationScheduler::new(config, client);
         let password = "test_password_placeholder";
