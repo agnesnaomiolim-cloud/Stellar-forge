@@ -85,6 +85,7 @@ spec:
             issue: "1389"
           annotations:
             summary: "High TPS on {{ $labels.namespace }}/{{ $labels.pod }}: {{ $value | humanize }}/s"
+            description: "Transaction processing rate has exceeded 8000 ops/s for 2m - monitor for sustained load or traffic anomalies"
 
     # ──────────────────────────────────────────────────────────────────────
     # 2. Ledger lag (seconds behind network tip)
@@ -220,6 +221,7 @@ spec:
             issue: "1389"
           annotations:
             summary: "Quorum not intact on {{ $labels.namespace }}/{{ $labels.pod }}"
+            description: "Quorum integrity check failed for 2m - node cannot validate transactions safely; check peer connectivity and trust relationships"
 
         # Alert: zero peers (completely isolated node)
         - alert: StellarCoreNoPeers
@@ -231,6 +233,7 @@ spec:
             issue: "1389"
           annotations:
             summary: "No peers connected on {{ $labels.namespace }}/{{ $labels.pod }}"
+            description: "Node has zero peer connections for 5m - completely isolated; verify network connectivity and peer configuration"
 
         # Alert: memory over 80% of container limit
         - alert: StellarCoreHighMemory
@@ -247,6 +250,7 @@ spec:
             issue: "1389"
           annotations:
             summary: "High memory on {{ $labels.namespace }}/{{ $labels.pod }}: {{ $value | humanizePercentage }}"
+            description: "Memory usage exceeds 80% of container limit for 5m - risk of OOM kill; review reconciliation load and resource requests"
 
     # ──────────────────────────────────────────────────────────────────────
     # 4. Operator reconciler metrics
@@ -285,3 +289,4 @@ spec:
             issue: "1389"
           annotations:
             summary: "Operator p99 reconcile latency {{ $value | humanizeDuration }}"
+            description: "Operator reconciliation latency (p99) exceeds 30s for 5m - indicates resource contention or slow API server responses"
