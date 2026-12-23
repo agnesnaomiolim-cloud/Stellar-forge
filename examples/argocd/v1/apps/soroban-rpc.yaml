@@ -1,3 +1,5 @@
+# Creates an Argo CD Application that deploys Soroban RPC from the v1 node chart and values-soroban-rpc.yaml.
+# Use this application in stellar-testnet after the operator and platform storage resources are available.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

@@ -1,3 +1,5 @@
+# Creates an Argo CD Application that deploys the Stellar K8s operator Helm chart into the stellar namespace.
+# Use this standalone example when Argo CD should manage the operator for a Stellar validator installation.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

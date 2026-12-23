@@ -1,3 +1,5 @@
+# Lists the Argo CD applications that make up the v1 Stellar K8s platform example.
+# Use this kustomization to render or apply the storage, operator, validator, and Soroban RPC application manifests together.
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:

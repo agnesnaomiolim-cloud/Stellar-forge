@@ -1,3 +1,5 @@
+# Creates an Argo CD Application that deploys the restricted Stellar K8s operator configuration into stellar-system.
+# Use this application as the first platform workload when the v1 operator should manage Stellar components in the cluster.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

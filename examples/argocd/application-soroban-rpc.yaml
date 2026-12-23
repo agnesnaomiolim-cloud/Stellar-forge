@@ -1,3 +1,5 @@
+# Creates an Argo CD Application that deploys the Soroban RPC Helm chart into the soroban namespace.
+# Use this standalone example when Argo CD should manage Soroban RPC independently of the rest of the platform.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

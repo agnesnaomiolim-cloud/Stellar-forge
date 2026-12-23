@@ -1,3 +1,5 @@
+# Creates an Argo CD Application that deploys the platform storage manifests in examples/argocd/v1/platform.
+# Use this first when the stellar-testnet namespace needs shared platform storage resources before the workload applications are deployed.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
