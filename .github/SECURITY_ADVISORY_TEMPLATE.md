@@ -8,18 +8,23 @@
 ## Advisory Fields
 
 ### Ecosystem
+
 `Rust` / `crates.io` (for dependency issues) or `Other` for operator-level issues.
 
 ### Package Name
+
 `stellar-k8s`
 
 ### Affected Versions
+
 Use a range, e.g.: `>= 0.1.0, < 0.1.1`
 
 ### Patched Version
+
 e.g.: `0.1.1`
 
 ### Severity
+
 Assign using [CVSS v3.1 calculator](https://www.first.org/cvss/calculator/3.1):
 
 | Rating   | CVSS Score |
@@ -75,6 +80,7 @@ Reported by [Reporter Name / Handle] via responsible disclosure.
 ## CVE Assignment
 
 For Critical/High severity issues, request a CVE via:
+
 - [GitHub's CVE numbering authority](https://github.com/github/advisory-database) (automatic when publishing a GitHub advisory)
 - Or directly via [MITRE CVE Request](https://cveform.mitre.org/)
 

@@ -3,12 +3,14 @@
 The Operator Lifecycle Manager (OLM) is a component of the Operator Framework that manages the installation, update, and lifecycle of operators running on a Kubernetes cluster.
 
 ## Prerequisites
+
 - A Kubernetes cluster with [OLM installed](https://olm.operatorframework.io/docs/getting-started/).
 - Operator bundle generated and pushed to a registry.
 
 ## Installation Steps
 
 ### 1. Create a CatalogSource
+
 If you are testing locally or publishing a custom catalog, create a `CatalogSource` to tell OLM where to find the Operator.
 
 ```yaml
@@ -28,6 +30,7 @@ spec:
 ```
 
 ### 2. Create a Namespace and OperatorGroup
+
 Create a namespace for the operator, and an `OperatorGroup` to specify its target scope.
 
 ```yaml
@@ -47,6 +50,7 @@ spec:
 ```
 
 ### 3. Create a Subscription
+
 Create a `Subscription` to install the operator from the catalog.
 
 ```yaml
@@ -64,6 +68,7 @@ spec:
 ```
 
 Apply these files:
+
 ```bash
 kubectl apply -f catalog-source.yaml
 kubectl apply -f operator-group.yaml
@@ -71,6 +76,7 @@ kubectl apply -f subscription.yaml
 ```
 
 Once installed, verify the CSV is `Succeeded`:
+
 ```bash
 kubectl get csv -n stellar-operator-system
 ```

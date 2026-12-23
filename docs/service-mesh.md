@@ -65,6 +65,7 @@ Only one mesh is required. The Istio and Linkerd sections of this guide are inde
   | `stellar-soroban` | Soroban RPC pods |
 
   Verify with:
+
   ```bash
   kubectl get serviceaccounts -n stellar
   ```
@@ -84,6 +85,7 @@ Only one mesh is required. The Istio and Linkerd sections of this guide are inde
 When sidecar injection is enabled for the `stellar` namespace, the mesh admission webhook mutates each new pod spec to add a sidecar proxy container (Envoy for Istio, linkerd-proxy for Linkerd) and an init container that configures `iptables` rules. These rules redirect all inbound and outbound TCP traffic through the proxy — the application container is unaware of this interception.
 
 For the Stellar-K8s operator, this means:
+
 - Outbound calls to the Kubernetes API server are proxied through Envoy/linkerd-proxy. The proxy passes them through transparently (TLS is handled at the application layer for API server calls).
 - Inbound REST API calls to the operator are intercepted by the sidecar, which enforces mTLS before forwarding to the operator process.
 - All pod-to-pod traffic within the `stellar` namespace (operator → core, core → horizon, etc.) is encrypted and authenticated using mesh-issued SPIFFE SVIDs.
@@ -452,7 +454,7 @@ kubectl apply -f destination-rule-p2p-mtls.yaml
 
 For SVIDs issued in one cluster to be trusted by peers in another cluster, both clusters must share a common root CA or have federated trust configured. Without this, the mTLS handshake between clusters will fail with a certificate verification error.
 
-**Option 1 — Shared root CA**
+##### Option 1 — Shared root CA
 
 Both clusters use the same root CA certificate. Configure this by providing the same `cacerts` secret in `istio-system` on both clusters before installing Istio:
 
@@ -466,7 +468,7 @@ kubectl create secret generic cacerts -n istio-system \
 
 Run this command on each cluster before running `istioctl install`. Istiod will use the provided CA material instead of generating a self-signed root, ensuring both clusters issue SVIDs that chain to the same root.
 
-**Option 2 — Federated trust**
+##### Option 2 — Federated trust
 
 Each cluster has its own intermediate CA, but both trust the same root. Configure using `meshConfig.trustDomain` and cross-cluster trust bundles. This is more operationally complex but allows each cluster to manage its own intermediate CA independently.
 
@@ -758,7 +760,7 @@ kubectl apply -f sidecar-egress-policy.yaml
 
 After applying, verify that existing Stellar Core P2P connections still work by checking the Envoy access logs for `UH` flags. If any legitimate peer connections are blocked, add the corresponding `ServiceEntry` manifests before enforcing this policy in production.
 
-### Verification
+### Istio Verification
 
 Use `istioctl` and `kubectl` to confirm that mTLS is active and authorization policies are correctly enforced for all pods in the `stellar` namespace.
 
@@ -1025,7 +1027,7 @@ linkerd multicluster check
 
 All checks should pass. If the gateway is not reachable, verify that the remote cluster's multicluster gateway service is exposed and that network policies permit traffic on the gateway port (default 4143).
 
-### Verification
+### Linkerd Verification
 
 Use `linkerd viz` commands to confirm that mTLS is active for connections between Stellar pods.
 

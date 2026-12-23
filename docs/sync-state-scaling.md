@@ -133,6 +133,7 @@ the reconcile latency including the sync-state check.  You can correlate
 ### Enabling the Feature Gate
 
 **kubeadm / kube-apiserver:**
+
 ```yaml
 # /etc/kubernetes/manifests/kube-apiserver.yaml
 - --feature-gates=InPlacePodVerticalScaling=true
@@ -208,6 +209,7 @@ usage.  `syncStateScaling` operates at the Pod level and overrides resources
 based on real-time sync state.
 
 Recommended setup:
+
 - Use `syncStateScaling` for the coarse-grained catch-up/synced split.
 - Use `vpaConfig` with `updateMode: Initial` to right-size the `synced`
   profile over time based on actual steady-state usage.
@@ -217,14 +219,17 @@ Recommended setup:
 ## Troubleshooting
 
 **Patch is applied but pod resources don't change:**
+
 - Verify `InPlacePodVerticalScaling` feature gate is enabled on the cluster.
 - Check kubelet logs: `journalctl -u kubelet | grep resize`.
 
 **`status.syncState` stays `Unknown`:**
+
 - Ensure the pod is `Ready` and the stellar-core HTTP port (11626) is
   reachable from the operator pod.
 - Check network policies: the operator needs egress to pod IPs on port 11626.
 
 **Operator logs `in-place resource patch failed`:**
+
 - The API server rejected the patch.  Check the error message for details.
 - Common cause: feature gate not enabled, or pod is in `Terminating` state.

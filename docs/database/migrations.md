@@ -36,11 +36,13 @@ db/migrations/NNNN_short_name.down.sql
 ## Forward & Rollback Strategy
 
 ### Forward Migrations (`*.up.sql`)
+
 - Must be additive and safe for existing data.
 - New columns added to existing tables must either be `NULLABLE` or include a default/backfill strategy in the same script.
 - Execute within transactions (`BEGIN ... COMMIT`) to ensure atomicity.
 
 ### Rollback Migrations (`*.down.sql`)
+
 - Must cleanly revert schema changes introduced in the corresponding `up` script.
 - Restores the exact database schema expected by the previous operator release version.
 - Reverts column additions, table creations, and index additions without leaving orphan objects.
@@ -71,6 +73,7 @@ cargo test --test db_migration_harness -- --nocapture
 ```
 
 The harness runs two full test suites:
+
 - **Fresh Database Suite**: Empty schema → All UP migrations → Verify schema → All DOWN migrations → Verify clean drop → Re-apply UP migrations.
 - **Existing Data Suite**: Apply base V1 → Seed representative production rows → Capture pre-integrity snapshot → Apply UP migrations → Assert row preservation & checksum transformation → Rollback → Verify backward compatibility → Re-apply.
 
@@ -84,4 +87,3 @@ Before opening or merging a PR containing database schema changes:
 - [ ] **Rollback Safety**: Down scripts restore a schema compatible with previous operator releases.
 - [ ] **No Secret Data**: No production credentials or hardcoded secrets in SQL files.
 - [ ] **CI Pass**: `scripts/ci/test-db-migrations.sh` passes cleanly in CI.
-

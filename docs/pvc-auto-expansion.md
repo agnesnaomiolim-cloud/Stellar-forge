@@ -328,12 +328,14 @@ data:
 ### PVC Not Expanding Despite High Disk Usage
 
 1. Verify the autoscaler is enabled:
+
    ```bash
    kubectl get configmap stellar-operator-config -n stellar-system \
      -o jsonpath='{.data.pvc_autoscaler_enabled}'
    ```
 
 2. Verify Prometheus has the kubelet metrics:
+
    ```bash
    kubectl exec -n stellar-system deploy/stellar-operator -- \
      curl -s "http://prometheus-operated.monitoring:9090/api/v1/query?query=kubelet_volume_stats_used_bytes" \
@@ -341,16 +343,19 @@ data:
    ```
 
 3. Check the operator logs for autoscaler activity:
+
    ```bash
    kubectl logs -n stellar-system deploy/stellar-operator | grep "pvc_autoscaler\|VolumeResizer"
    ```
 
 4. Check if the StorageClass supports expansion:
+
    ```bash
    kubectl get storageclass stellar-gp3 -o jsonpath='{.allowVolumeExpansion}'
    ```
 
 5. Check if the PVC has hit the expansion cap:
+
    ```bash
    kubectl get pvc -n stellar -o jsonpath='{range .items[*]}{.metadata.name}: {.metadata.annotations.stellar\.org/auto-expansion-count}{"\n"}{end}'
    ```
@@ -360,11 +365,14 @@ data:
 If `stellar.org/expansion-in-flight: "true"` has been set for more than 30 minutes:
 
 1. Check the PVC status:
+
    ```bash
    kubectl describe pvc validator-data -n stellar
    ```
+
 2. Look for `FileSystemResizePending` in the PVC conditions — this means the node needs to be restarted to complete the filesystem resize.
 3. If the storage provider has already provisioned the new capacity, manually clear the annotation:
+
    ```bash
    kubectl annotate pvc validator-data -n stellar \
      stellar.org/expansion-in-flight- --overwrite

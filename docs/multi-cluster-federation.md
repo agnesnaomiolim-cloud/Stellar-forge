@@ -63,7 +63,8 @@ Sequence on primary failure:
 
 ## 3. Failover Procedures
 
-**Automated failover (expected path)**
+### Automated failover (expected path)
+
 1. Confirm `kubectl get stellarfederation stellar-global -n stellar-system` shows
    `status.failedRegions: [<primary>]` and `activeRegions: [<standby>]`.
 2. Verify ledger height on the standby is at/above the primary's last synced
@@ -72,7 +73,8 @@ Sequence on primary failure:
 4. Open a post-incident review; do NOT fall back automatically before the
    primary region is re-verified.
 
-**Manual failover (drill / deliberate maintenance)**
+### Manual failover (drill / deliberate maintenance)
+
 1. Put primary region in maintenance (`kubectl drain`), which triggers the
    same health-based promotion.
 2. Confirm standby authenticity (validator seed Secret synced, archive intact).

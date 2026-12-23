@@ -42,7 +42,8 @@ spec:
     renewBefore: 720h
 ```
 
-### Key Components:
+### Key Components
+
 - **`Issuer` / `ClusterIssuer`**: any cert-manager issuer you configure and reference via
   `spec.certManager.issuerRef` — this repo does not create one for you automatically for the
   per-node flow (bring your own issuer, e.g. an internal CA `Issuer` or a Vault PKI issuer).
@@ -68,6 +69,7 @@ spec:
 ## 3. Certificate Rotation & Restart Behavior
 
 To keep pods in sync with rotated certificates:
+
 1. `cert-manager` rotates `<node-name>-client-cert` in place when its `renewBefore` window is
    reached (per your `spec.certManager` configuration).
 2. On every reconcile, the operator compares that Secret's `resourceVersion` against the value it

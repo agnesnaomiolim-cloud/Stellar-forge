@@ -256,6 +256,7 @@ K8S_OPENAPI_ENABLED_VERSION=1.30 cargo test --lib distributed_ratelimit
 ```
 
 36 tests covering:
+
 - Token bucket algorithm
 - Per-client limits
 - Tier-based limits
@@ -328,16 +329,19 @@ rateLimiting:
 ### Redis Connection Issues
 
 1. Check Redis availability:
+
    ```bash
    kubectl get pods -n stellar-system -l app=redis
    ```
 
 2. Check Redis logs:
+
    ```bash
    kubectl logs -n stellar-system -l app=redis
    ```
 
 3. Verify network connectivity:
+
    ```bash
    kubectl exec -it <pod> -- redis-cli ping
    ```
@@ -345,6 +349,7 @@ rateLimiting:
 ### High Latency
 
 1. Check Redis latency:
+
    ```bash
    redis-cli --latency -h redis.stellar-system.svc
    ```

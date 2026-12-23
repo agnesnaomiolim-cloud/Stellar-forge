@@ -12,6 +12,7 @@ This runbook guides operators through day-to-day maintenance, incident response,
 ## Monitoring and Alerts
 
 Key signals to monitor:
+
 - Operator liveness and readiness (`/livez`, `/readyz`)
 - Reconciliation error rate
 - Node pod crash loops
@@ -36,16 +37,19 @@ Key signals to monitor:
 ## Troubleshooting Common Issues
 
 ### `StellarNode` stuck in pending
+
 - Confirm CRD validation passed.
 - Check operator logs for reconcile failures.
 - Validate pod resource requests and cluster capacity.
 
 ### Webhook errors
+
 - Inspect the webhook pod logs for admission request failures.
 - Confirm the webhook service endpoint is reachable by the API server.
 - Validate TLS certificates if using a secure webhook.
 
 ### Operator restart loops
+
 - Review operator config and health probe settings.
 - Check for CRD validation failures or invalid cluster state.
 - Ensure leader election and RBAC permissions are configured correctly.
