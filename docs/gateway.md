@@ -1,55 +1,52 @@
-# Gateway
+# Network Gateway
 
-The `src/gateway/` module provides HTTP proxy middleware for Soroban RPC nodes in Stellar-K8s. It combines per-IP sliding-window request rate limiting with dynamic throttling based on live CPU utilisation metrics. It also performs multi-cluster health monitoring backed by circuit breakers to track which regions can safely serve read or write traffic. Finally, it routes incoming RPC requests across regions with automatic failover and exposes lightweight routing and rate-limiting metrics.
+The `gateway` module provides HTTP proxy middleware for Soroban RPC nodes in Stellar-K8s.
+It combines per-IP sliding-window rate limiting with CPU-aware throttling and multi-cluster health monitoring.
+Circuit breakers isolate unhealthy clusters, while the router distributes reads and writes across the remaining regions.
+The health and routing data is designed for a low-lock request hot path and exposes metrics for monitoring.
 
-## Module Layout
+## Main Types
 
-`src/gateway/` is organized across 6 source files (~2,912 lines):
+- `BreakerState` represents a cluster circuit breaker as closed, open, or half-open.
+- `CircuitBreakerConfig` sets failure, success, and open-window thresholds.
+- `BreakerState_` stores runtime circuit-breaker transitions and counters.
+- `ClusterHealth` classifies a cluster as healthy, degraded, desynchronized, or unhealthy.
+- `ClusterHealthConfig` defines the RPC endpoint, probe timing, ledger lag, and breaker settings.
+- `ClusterHealthEntry` records a cluster's health, breaker state, ledger, latency, and primary status.
+- `HealthSnapshot` contains immutable health entries and the highest observed ledger sequence.
+- `ClusterHealthMonitor` runs health probes and publishes cluster snapshots.
+- `ProbeError` describes failures from a cluster health probe.
+- `RpcMethodKind` classifies Soroban JSON-RPC methods as read, write, or unknown.
+- `RouterConfig` controls lag limits, degraded fallback, and upstream timeout behavior.
+- `RoutingDecision` identifies the selected cluster, endpoint, method kind, and routing reason.
+- `RouteReason` explains primary selection, failover, fallback, or no-cluster outcomes.
+- `MultiRegionRouter` routes and forwards JSON-RPC requests across monitored clusters.
+- `RouterMetrics` and `AtomicRouterMetrics` expose routing counters and lock-free snapshots.
+- `ForwardError` reports no-cluster or HTTP forwarding failures.
+- `RateLimitConfig` sets CPU-aware base and minimum limits and sliding-window timing.
+- `RateLimitDecision` reports allowance, effective limit, remaining capacity, retry, reset, and CPU state.
+- `RateLimitEngine` combines per-IP window tracking with CPU-dependent limits.
+- `SlidingWindowTracker` tracks bounded request windows for client IP addresses.
+- `WindowState` stores timestamps and capacity for one sliding window.
 
-- `src/gateway/mod.rs` — Module root re-exporting the public API from `health`, `ratelimit`, and `router`.
-- `src/gateway/health.rs` — Multi-cluster health monitoring and circuit-breaker state tracking.
-- `src/gateway/router.rs` — Multi-region RPC traffic routing, forwarding, and failover metrics.
-- `src/gateway/ratelimit/mod.rs` — Re-exports the rate-limiting engine and sliding-window tracker.
-- `src/gateway/ratelimit/engine.rs` — CPU-aware rate-limit engine, configuration, decisions, and client IP extraction.
-- `src/gateway/ratelimit/window.rs` — Per-IP sliding-window state and eviction tracker.
+## Main Functions
 
-## Main Types and Functions
+- `BreakerState::allows_traffic` permits traffic in closed and half-open states.
+- `BreakerState_::record_success`, `record_failure`, and `maybe_half_open` advance breaker state.
+- `ClusterHealthMonitor::new`, `add_cluster`, and `remove_cluster` initialize and maintain monitored clusters.
+- `ClusterHealthMonitor::start` launches one background probe task per cluster.
+- `ClusterHealthMonitor::snapshot` and `snapshot_blocking` retrieve the current health snapshot.
+- `HealthSnapshot::get`, `read_capable_clusters`, and `write_capable_clusters` query eligible clusters.
+- `RpcMethodKind::from_method` and `is_write` classify JSON-RPC methods.
+- `MultiRegionRouter::route` and `route_blocking` select a target cluster.
+- `MultiRegionRouter::forward` routes and sends a JSON-RPC request upstream.
+- `SlidingWindowTracker::try_record` applies a dynamic limit for a client IP.
+- `WindowState::try_record`, `count_in_window`, and `retry_after` implement one IP window.
+- `RateLimitEngine::check` evaluates a client IP and returns a `RateLimitDecision`.
+- `RateLimitEngine::start_background_tasks` refreshes CPU utilization and evicts idle IP state.
+- `extract_client_ip` derives a client IP from proxy-forwarding and remote-address values.
 
-### Health Monitoring (`src/gateway/health.rs`)
+## Use in the Operator
 
-- `type ClusterId = String` — Identifier alias for a monitored Soroban RPC cluster.
-- `enum BreakerState` — Circuit breaker state with `allows_traffic(self)` indicating whether requests may pass.
-- `struct CircuitBreakerConfig` — Configuration parameters governing circuit-breaker thresholds and recovery.
-- `struct BreakerState_` — Mutable circuit-breaker state providing `record_success`, `record_failure`, and `maybe_half_open`.
-- `enum ClusterHealth` — Cluster health status with `allows_traffic`, `allows_reads`, and `allows_writes` helpers.
-- `struct ClusterHealthConfig` — Configuration for cluster health probing and classification.
-- `struct ClusterHealthEntry` — Per-cluster health record exposing `can_serve_reads` and `can_serve_writes`.
-- `struct HealthSnapshot` — Immutable snapshot of cluster health with `get`, `read_capable_clusters`, and `write_capable_clusters`.
-- `struct ClusterHealthMonitor` — Background monitor managing clusters via `new`, `add_cluster`, `remove_cluster`, `start`, `snapshot`, `snapshot_blocking`, `update_cluster_health`, and `record_probe_failure`.
-- `enum ProbeError` — Error type returned when a cluster health probe fails.
-
-### Routing and Failover (`src/gateway/router.rs`)
-
-- `enum RpcMethodKind` — Classifies Soroban RPC methods using `from_method` and `is_write`.
-- `struct RouterConfig` — Configuration controlling multi-region routing behavior.
-- `struct RoutingDecision` — Result of selecting a target cluster for an incoming RPC payload.
-- `enum RouteReason` — Explains why the router chose a particular target or fallback path.
-- `struct NoClusterError` — Error returned when no eligible cluster is available for a request.
-- `struct MultiRegionRouter` — Routes and forwards RPC requests with `new`, `health_snapshot`, `metrics`, `route`, `route_blocking`, `forward`, `http_client`, and `config`.
-- `enum ForwardError` — Error type returned when forwarding an HTTP request to a target cluster fails.
-- `struct RouterMetrics` — Snapshot of router counters and routing metrics.
-- `struct AtomicRouterMetrics` — Thread-safe metric counters exposing `snapshot`.
-
-### Rate Limiting (`src/gateway/ratelimit/`)
-
-- `struct RateLimitDecision` — Outcome of a rate-limit check with `http_status` and `error_body`.
-- `struct RateLimitConfig` — Configuration controlling base limits, windows, and CPU-aware throttling.
-- `struct RateLimitEngine` — Main rate-limiting engine exposing `new`, `start_background_tasks`, `effective_limit`, `check`, `update_config`, and `metrics`.
-- `struct EngineMetrics` — Snapshot of rate-limit engine metrics.
-- `fn extract_client_ip` — Extracts the client `IpAddr` for per-IP rate-limit tracking.
-- `struct WindowState` — Per-IP timestamp window providing `new`, `try_record`, `count_in_window`, and `retry_after`.
-- `struct SlidingWindowTracker` — Tracks active client windows via `new`, `try_record`, `count`, `evict_idle`, and `tracked_ips`.
-
-## Where It Is Used
-
-The module is exported publicly from the crate root in `src/lib.rs` via `pub mod gateway;` as part of the operator library, making its HTTP proxy middleware components (`health`, `ratelimit`, and `router`) available to library consumers and integration tests. It is not directly referenced in `src/main.rs`.
+The gateway module is exported as `pub mod gateway` from the crate and used directly by the `soroban-gateway-proxy` binary.
+The binary registers configured RPC clusters with `ClusterHealthMonitor`, starts its probes, constructs `MultiRegionRouter`, and exposes the proxy through the Axum HTTP endpoints.
