@@ -20,6 +20,7 @@ This guide provides hardware sizing guidelines, system tuning recommendations, a
 All sizing recommendations are based on benchmark data from sustained load testing runs under production-like conditions.
 
 #### Tier 1: Basic RPC Node (Low-throughput)
+
 **Target:** 100-500 RPS (requests per second)  
 **Use Case:** Development, testing, low-traffic deployments
 
@@ -32,6 +33,7 @@ All sizing recommendations are based on benchmark data from sustained load testi
 | Disk I/O | 10,000 IOPS | Read-heavy workload |
 
 **Benchmark Results:**
+
 ```
 Load: 250 RPS sustained for 1 hour
 - CPU utilization: 45-55%
@@ -42,6 +44,7 @@ Load: 250 RPS sustained for 1 hour
 ```
 
 #### Tier 2: Production RPC Node (Medium-throughput)
+
 **Target:** 500-2,000 RPS  
 **Use Case:** Production APIs, moderate traffic
 
@@ -54,6 +57,7 @@ Load: 250 RPS sustained for 1 hour
 | Disk I/O | 40,000-50,000 IOPS | Read-heavy (80%), write (20%) |
 
 **Benchmark Results:**
+
 ```
 Load: 1,000 RPS sustained for 2 hours
 - CPU utilization: 55-70%
@@ -65,6 +69,7 @@ Load: 1,000 RPS sustained for 2 hours
 ```
 
 #### Tier 3: High-throughput RPC Node (Production-grade)
+
 **Target:** 2,000-5,000 RPS  
 **Use Case:** Public APIs, high-traffic deployments
 
@@ -77,6 +82,7 @@ Load: 1,000 RPS sustained for 2 hours
 | Disk I/O | 100,000+ IOPS | Enterprise NVMe (e.g., Samsung 983 DCT) |
 
 **Benchmark Results:**
+
 ```
 Load: 3,000 RPS sustained for 4 hours
 - CPU utilization: 60-75% (even distribution across cores)
@@ -89,6 +95,7 @@ Load: 3,000 RPS sustained for 4 hours
 ```
 
 #### Tier 4: Ultra-high-throughput (Enterprise)
+
 **Target:** 5,000-10,000+ RPS  
 **Use Case:** Global CDN nodes, large exchanges
 
@@ -101,6 +108,7 @@ Load: 3,000 RPS sustained for 4 hours
 | Disk I/O | 200,000+ IOPS | Enterprise-grade controllers |
 
 **Benchmark Results:**
+
 ```
 Load: 7,000 RPS sustained for 8 hours
 - CPU utilization: 65-75% (balanced across sockets)

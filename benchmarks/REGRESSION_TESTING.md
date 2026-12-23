@@ -55,15 +55,18 @@ former `benchmark.yml`, `performance-regression.yml`, and `webhook-benchmark.yml
 files with one matrix-driven pipeline (see `.github/CI_COMMANDS.md`).
 
 **Triggers:**
+
 - Pushes to `main` (path-filtered)
 - Manual `workflow_dispatch`
 
 **Suites (matrix):**
+
 1. **operator** — general operator performance
 2. **regression** — reconciler / load regression vs baseline
 3. **webhook** — admission webhook latency benchmarks
 
 **Key Features:**
+
 - Shared build artifact across suites
 - Baseline comparison via `.github/actions/compare-benchmarks`
 - Summary report published as a workflow artifact
@@ -138,14 +141,17 @@ python benchmarks/scripts/compare_benchmarks.py compare \
 A regression is detected when:
 
 **Latency Metrics** (lower is better):
+
 - Increase > threshold % (default: 10%)
 - Examples: http_req_duration, reconciliation_duration, api_latency
 
 **Throughput Metrics** (higher is better):
+
 - Decrease > threshold % (default: 10%)
 - Examples: TPS, requests per second
 
 **Error Rate**:
+
 - Any increase in error rate
 
 ### Regression Report Format
@@ -490,6 +496,7 @@ When a PR is created, the workflow automatically posts a comment:
 ### Acceptable Regressions
 
 Some regressions may be acceptable if:
+
 - New features require additional processing
 - Security improvements add overhead
 - Better error handling adds latency
@@ -500,6 +507,7 @@ In these cases, update the baseline or adjust thresholds.
 ### Unacceptable Regressions
 
 Regressions that should be fixed:
+
 - Accidental inefficiencies (N+1 queries, unnecessary allocations)
 - Missing optimizations (caching, batching)
 - Blocking operations in async code

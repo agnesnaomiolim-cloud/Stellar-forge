@@ -38,6 +38,7 @@ stellar:core:tps:1h    # TPS averaged over 1 hour
 ```
 
 **Use cases:**
+
 - Monitor cluster throughput
 - Detect performance degradation
 - Capacity planning
@@ -57,6 +58,7 @@ stellar:core:ledger:lag:p99
 ```
 
 **Thresholds:**
+
 - Ledger lag > 60s: Warning
 - Ledger lag > 300s: Critical
 - No ledger advancement for 5+ minutes: Critical
@@ -87,6 +89,7 @@ stellar_core_work_queue_depth_bytes
 ```
 
 **Recording rules:**
+
 ```yaml
 stellar:core:node:is_synced
 stellar:core:node:is_validator
@@ -254,6 +257,7 @@ stellar:[component]:[metric]:[dimension]
 ```
 
 **Examples:**
+
 - `stellar:core:tps:5m` — Stellar Core TPS (5-minute interval)
 - `stellar:operator:reconciliation:duration:p99` — Operator reconciliation P99 latency
 - `stellar:cluster:nodes:ready` — Ready Kubernetes nodes
@@ -284,11 +288,13 @@ stellar:[component]:[metric]:[dimension]
 ### Metrics not appearing
 
 1. Verify Prometheus scrapes the operator:
+
    ```bash
    kubectl logs -n stellar-system -l app=prometheus
    ```
 
 2. Check operator `/metrics` endpoint:
+
    ```bash
    kubectl port-forward -n stellar-system svc/stellar-operator 8080:8080
    curl http://localhost:8080/metrics
@@ -297,12 +303,14 @@ stellar:[component]:[metric]:[dimension]
 ### Alerts not firing
 
 1. Verify alert rules in Prometheus:
+
    ```bash
    kubectl port-forward -n stellar-system svc/prometheus 9090:9090
    # Visit http://localhost:9090/rules
    ```
 
 2. Check AlertManager status:
+
    ```bash
    kubectl logs -n stellar-system -l app=alertmanager
    ```
