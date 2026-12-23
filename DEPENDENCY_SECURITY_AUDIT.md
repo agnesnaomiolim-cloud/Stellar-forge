@@ -145,6 +145,7 @@ cargo vet
 
 ## Compliance & Documentation
 
+
 ### License Compliance
 
 - ✅ Comprehensive allowlist in deny.toml
