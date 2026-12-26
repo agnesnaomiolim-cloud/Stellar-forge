@@ -25,6 +25,7 @@
 'use strict';
 
 import { TrafficHeatmap, heatToHex } from './webgl/heatmap.js';
+import { ValidatorTopology } from './webgl/topology.js';
 
 // ---------------------------------------------------------------------------
 // Bootstrap
@@ -35,6 +36,8 @@ let heatmap = null;
 
 /** @type {Worker|null} */
 let worker  = null;
+/** @type {ValidatorTopology|null} */
+let topology = null;
 
 /**
  * Initialise the heatmap on the given canvas.
@@ -68,12 +71,25 @@ function init(canvas, wsUrl) {
 
     // Connect the worker to the telemetry WebSocket.
     worker.postMessage({ type: 'connect', url: wsUrl });
+    const topologyCanvas = document.getElementById('topology-canvas');
+    if (topologyCanvas?.dataset.wsUrl) {
+        worker.postMessage({ type: 'connectTopology', url: topologyCanvas.dataset.wsUrl });
+    }
 
     // --- Legend -----------------------------------------------------------
     renderLegend(canvas.parentElement);
 
     // --- Status badge -----------------------------------------------------
     updateStatusBadge(canvas.parentElement, false);
+
+    if (topologyCanvas) {
+        try {
+            topology = new ValidatorTopology(topologyCanvas);
+            topology.start();
+        } catch (err) {
+            showError(`Topology WebGL initialisation failed: ${err.message}`);
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -101,6 +117,14 @@ function handleWorkerMessage(event) {
             if (heatmap && Array.isArray(snapshots)) {
                 heatmap.replaceAll(snapshots);
             }
+            break;
+
+        case 'topology':
+            topology?.updateTopology(data);
+            break;
+
+        case 'topology-bulk':
+            topology?.replaceTopology(data);
             break;
 
         case 'status':

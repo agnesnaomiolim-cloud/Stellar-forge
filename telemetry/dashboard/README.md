@@ -1,6 +1,6 @@
 # Telemetry Dashboard
 
-This folder contains the web frontend for the Stellar-K8s live traffic-routing heatmap dashboard (`@stellar-k8s/heatmap-dashboard`). Built with Vite and WebGL2, it connects to the telemetry WebSocket backend to visualize real-time Soroban RPC pod traffic load and also includes a placeholder Three.js mempool visualizer.
+This folder contains the web frontend for the Stellar-K8s live traffic-routing heatmap and validator-topology dashboard (`@stellar-k8s/heatmap-dashboard`). Built with Vite and WebGL2, it connects to telemetry WebSocket backends to visualize real-time Soroban RPC pod traffic load and SCP validator health/peering.
 
 ## Files and Folders
 
@@ -11,4 +11,5 @@ This folder contains the web frontend for the Stellar-K8s live traffic-routing h
   - `src/webgl/` — WebGL rendering and WebSocket worker modules for the dashboard visualizations.
     - `src/webgl/heatmap.js` — WebGL2 `TrafficHeatmap` renderer using custom GLSL shaders to render Soroban RPC pods as pulsating, load-colored particle nodes.
     - `src/webgl/heatmap.worker.js` — Web Worker that manages the telemetry WebSocket connection, reconnect backoff, snapshot validation, and 60fps rate-limited forwarding to the main thread.
+    - `src/webgl/topology.js` — Batched WebGL2 renderer for validator nodes and SCP peer links. Synced, unknown, and partitioned states use green, amber, and red nodes; links touching partitioned nodes are omitted immediately.
     - `src/webgl/mempool.js` — Placeholder Three.js WebGL visualizer that renders instanced meshes representing mempool transactions.
