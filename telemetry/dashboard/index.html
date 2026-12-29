@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Stellar-K8s · Traffic Routing Heatmap</title>
+  <title>Stellar-K8s · Validator Diagnostics</title>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -49,6 +49,9 @@
       height: 100%;
       display: block;
     }
+
+    #topology-canvas { width: 100%; height: 100%; display: block; }
+    .dashboard-panel { position: relative; flex: 1; min-height: 0; }
   </style>
 </head>
 <body>
@@ -59,8 +62,8 @@
       <path d="M2 12h20"/>
     </svg>
     <div>
-      <h1>Stellar-K8s &mdash; Live Traffic Routing Heatmap</h1>
-      <span class="subtitle">Envoy proxy telemetry · WebGL2 · Issue #329</span>
+      <h1>Stellar-K8s &mdash; Validator Diagnostics</h1>
+      <span class="subtitle">SCP topology and Envoy telemetry · WebGL2</span>
     </div>
   </header>
 
@@ -73,6 +76,9 @@
       id="heatmap-canvas"
       data-ws-url="ws://localhost:9200/ws/envoy-stats"
     ></canvas>
+  </div>
+  <div id="topology-container" class="dashboard-panel">
+    <canvas id="topology-canvas" data-ws-url="ws://localhost:9200/ws/scp-topology"></canvas>
   </div>
 
   <script type="module" src="./src/index.js"></script>

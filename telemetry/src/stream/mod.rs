@@ -13,3 +13,4 @@
 //! Stream module for telemetry components.
 
 pub mod mempool_parser;
+pub mod scp_parser;

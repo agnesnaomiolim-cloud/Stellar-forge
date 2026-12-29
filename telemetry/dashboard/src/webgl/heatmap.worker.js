@@ -64,6 +64,8 @@ const RECONNECT_FACTOR   = 1.5;
 /** @type {WebSocket|null} */
 let socket        = null;
 let socketUrl     = null;
+let topologySocket = null;
+let topologySocketUrl = null;
 let reconnectMs   = RECONNECT_BASE_MS;
 let reconnectTimer = null;
 let intentionalClose = false;
@@ -90,9 +92,18 @@ self.addEventListener('message', (event) => {
             openSocket(payload.url);
             break;
 
+        case 'connectTopology':
+            if (!payload.url) {
+                postError('connectTopology message missing "url" field');
+                return;
+            }
+            openTopologySocket(payload.url);
+            break;
+
         case 'disconnect':
             intentionalClose = true;
             closeSocket();
+            if (topologySocket) topologySocket.close(1000, 'intentional close');
             break;
 
         case 'ping':
@@ -154,6 +165,22 @@ function onOpen() {
     }
 }
 
+function openTopologySocket(url) {
+    if (topologySocket && topologySocket.readyState <= WebSocket.OPEN) topologySocket.close(1000, 'replaced');
+    topologySocketUrl = url;
+    topologySocket = new WebSocket(url);
+    topologySocket.addEventListener('open', () => {
+        try { topologySocket.send(JSON.stringify({ cmd: 'scp_topology' })); } catch (_) { /* optional endpoint */ }
+    });
+    topologySocket.addEventListener('message', (event) => {
+        let parsed;
+        try { parsed = JSON.parse(event.data); } catch (_) { return; }
+        const topology = parsed.topology || parsed;
+        if (Array.isArray(topology.validators)) self.postMessage({ type: 'topology', data: topology });
+    });
+    topologySocket.addEventListener('error', () => postError('SCP topology connection error'));
+}
+
 function onMessage(event) {
     let parsed;
 
@@ -161,6 +188,16 @@ function onMessage(event) {
         parsed = JSON.parse(event.data);
     } catch (e) {
         postError(`Failed to parse WebSocket message: ${e.message}`);
+        return;
+    }
+
+    // ── SCP topology hydration/update ────────────────────────────────────
+    if (parsed.topology && Array.isArray(parsed.topology.validators)) {
+        self.postMessage({ type: 'topology-bulk', data: parsed.topology });
+        return;
+    }
+    if (Array.isArray(parsed.validators)) {
+        self.postMessage({ type: 'topology', data: parsed });
         return;
     }
 
