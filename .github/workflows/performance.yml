@@ -1,5 +1,5 @@
-# Unified performance pipeline.
-# Runs benchmark suites in a matrix and publishes a single summary report.
+# Runs performance benchmark suites in a matrix.
+# Publishes a consolidated benchmark summary and per-suite reports.
 
 name: Performance & Benchmark Pipeline
 

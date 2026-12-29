@@ -28,25 +28,25 @@ The `stellar-debt-ceiling` contract is a multi-collateral stablecoin debt-ceilin
 
 ## Build
 
+Run these commands from the repository root:
+
 ```bash
-# From the contracts/debt-ceiling directory
-stellar contract build
+rustup target add wasm32v1-none
+cargo build --manifest-path contracts/debt-ceiling/Cargo.toml \
+  --target wasm32v1-none \
+  --release
 ```
 
-Or with `cargo` directly:
+The Stellar CLI can also build the contract from
+`contracts/debt-ceiling`:
 
 ```bash
-cargo build --target wasm32-unknown-unknown --release
+stellar contract build
 ```
 
 ## Test
 
 ```bash
-cargo test
-```
-
-To enable test utilities provided by `soroban-sdk`:
-
-```bash
-cargo test --features testutils
+# From the repository root
+cargo test --manifest-path contracts/debt-ceiling/Cargo.toml
 ```

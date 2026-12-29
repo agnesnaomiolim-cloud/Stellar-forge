@@ -1,5 +1,4 @@
-# Validates the quickstart golden path and CRD compatibility, with a
-# secret-rotation integration smoke check.
+# Validates quickstart setup, CRD compatibility, and secret rotation.
 
 name: Quickstart Golden Path Validation
 
