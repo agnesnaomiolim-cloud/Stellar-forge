@@ -2,6 +2,8 @@
     "name": "stellar-k8s-ingress-monitor",
     "private": true,
     "version": "0.1.0",
+    "description": "Frontend monitor for Kubernetes ingress certificates.",
+    "license": "Apache-2.0",
     "type": "module",
     "scripts": {
         "dev": "vite",
